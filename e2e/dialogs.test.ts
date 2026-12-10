@@ -1,13 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, test, reset, seed, setClock, openNewTodo, todoRow, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, todoRow, type SeedInput } from './helpers';
 
 const NOW = '2026-10-07T10:00:00Z';
 const WEEK = '2026-10-05';
-
-const WIDTHS = [
-	{ name: 'phone', width: 375, height: 812 },
-	{ name: 'desktop', width: 1280, height: 900 }
-] as const;
 
 test.beforeEach(async ({ request }) => {
 	await reset(request);
@@ -55,65 +51,36 @@ async function trapsAndReturns(page: Page, trigger: Locator, dialog: Locator, cl
 	await expect(trigger).toBeFocused();
 }
 
-for (const size of WIDTHS) {
-	test(`Scenario: Every dialog traps focus and returns it (${size.name})`, async ({ page, request }) => {
-		await seed(request, {
-			aspects: [{ name: 'Health', color: 'sage', icon: 'heart' }],
-			sprint: { state: 'active', weekStart: WEEK },
-			todos: [
-				{ title: 'Book physio', aspect: 0 },
-				{ title: 'Stretch', aspect: 0, inSprint: true }
-			]
-		});
-		await page.setViewportSize({ width: size.width, height: size.height });
-
-		await page.goto('/backlog');
-		const open = todoRow(page, 'Book physio').getByRole('button', { name: 'Book physio', exact: true });
-		await trapsAndReturns(page, open, page.getByRole('dialog', { name: 'Edit todo' }));
-
-		await open.press('Enter');
-		const editor = page.getByRole('dialog', { name: 'Edit todo' });
-		await expect(editor).toBeVisible();
-		const del = editor.getByRole('button', { name: 'Delete todo' });
-		await trapsAndReturns(page, del, page.getByRole('dialog', { name: 'Delete this todo?' }));
-		await expect(editor).toBeVisible();
-		await page.keyboard.press('Escape');
-		await expect(editor).toBeHidden();
-
-		// The phone's "+" belongs to the pill bar of the shell unit; the check runs wherever the shell offers the button.
-		const add = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'New todo' });
-		if (await add.count()) await trapsAndReturns(page, add, page.getByRole('dialog', { name: 'New todo' }));
-
-		await page.goto('/sprint');
-		const manage = page.getByRole('button', { name: 'Manage' });
-		if (await manage.isVisible()) await trapsAndReturns(page, manage, page.getByRole('dialog').first());
+test('Scenario: Every dialog traps focus and returns it @both', async ({ page, request }) => {
+	await seed(request, {
+		aspects: [{ name: 'Health', color: 'sage', icon: 'heart' }],
+		sprint: { state: 'active', weekStart: WEEK },
+		todos: [
+			{ title: 'Book physio', aspect: 0 },
+			{ title: 'Stretch', aspect: 0, inSprint: true }
+		]
 	});
-}
 
-test('Scenario: Dialogs are bottom sheets on the phone and cards from 768 px', async ({ page, request }) => {
-	await seed(request, { aspects: [{ name: 'Health' }], todos: [{ title: 'Book physio' }] });
+	await page.goto('/backlog');
+	const open = todoRow(page, 'Book physio').getByRole('button', { name: 'Book physio', exact: true });
+	await trapsAndReturns(page, open, page.getByRole('dialog', { name: 'Edit todo' }));
+
+	await open.press('Enter');
 	const editor = page.getByRole('dialog', { name: 'Edit todo' });
-	const open = async (width: number, height: number) => {
-		await page.setViewportSize({ width, height });
-		await page.goto('/backlog');
-		await todoRow(page, 'Book physio').getByRole('button', { name: 'Book physio', exact: true }).click();
-		await expect(editor).toBeVisible();
-		await page.waitForTimeout(500);
-		return (await editor.boundingBox())!;
-	};
+	await expect(editor).toBeVisible();
+	const del = editor.getByRole('button', { name: 'Delete todo' });
+	await trapsAndReturns(page, del, page.getByRole('dialog', { name: 'Delete this todo?' }));
+	await expect(editor).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(editor).toBeHidden();
 
-	const phone = await open(375, 812);
-	expect(phone.y + phone.height).toBeCloseTo(812, 0);
-	expect(phone.width).toBeCloseTo(375, 0);
+	// The phone's "+" belongs to the pill bar of the shell unit; the check runs wherever the shell offers the button.
+	const add = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'New todo' });
+	if (await add.count()) await trapsAndReturns(page, add, page.getByRole('dialog', { name: 'New todo' }));
 
-	const wide = await open(1280, 900);
-	expect(wide.x + wide.width / 2).toBeCloseTo(640, 0);
-	expect(wide.y + wide.height / 2).toBeCloseTo(450, 0);
-	expect(wide.y + wide.height).toBeLessThan(900);
-	expect(wide.width).toBeLessThan(1000);
-
-	const parent = await editor.evaluate((d) => d.parentElement?.tagName);
-	expect(parent).toBe('BODY');
+	await page.goto('/sprint');
+	const manage = page.getByRole('button', { name: 'Manage' });
+	if (await manage.isVisible()) await trapsAndReturns(page, manage, page.getByRole('dialog').first());
 });
 
 const CONFIRMS: SeedInput = {
@@ -151,6 +118,8 @@ async function expectConfirm(page: Page, c: Confirm) {
 }
 
 test('Scenario: Confirmation dialogs keep their copy', async ({ page, request }) => {
+	// ten confirmations across seven pages: about 19 s alone, over the 30 s default once three workers share the runner
+	test.slow();
 	const ids = await seed(request, CONFIRMS);
 
 	await page.goto('/backlog');

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test, reset, seed, setClock } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock } from './helpers';
 import {
 	activeSemesters,
 	archivedGroup,
@@ -12,7 +13,6 @@ import {
 	sheet,
 	sprintTodos,
 	uniAspect,
-	uniPanel,
 	uniPrompt
 } from './uni-locators';
 
@@ -36,6 +36,7 @@ test('Scenario: First run prompts for the Uni aspect', async ({ page, request })
 
 	const prompt = uniPrompt(page);
 	await expect(prompt).toBeVisible();
+	await expect(prompt.getByRole('heading', { name: 'Which aspect holds your uni todos?' })).toBeVisible();
 	await expect(semesterSections(page)).toHaveCount(0);
 	await expect(sprintTodos(page)).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'New semester' })).toHaveCount(0);
@@ -114,9 +115,8 @@ test('Scenario: Changing the Uni aspect without links needs no confirmation', as
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-test('Scenario: Uni notes are edited as Markdown below the classes', async ({ page, request }) => {
+test('Scenario: Uni notes are edited as Markdown', async ({ page, request }) => {
 	await seed(request, { aspects: [UNI], uniAspect: 0, semesters: [{ name: 'WS 26/27' }] });
-	await page.setViewportSize({ width: 1100, height: 900 });
 	await page.goto('/uni');
 
 	const notes = notesRegion(page);
@@ -127,9 +127,6 @@ test('Scenario: Uni notes are edited as Markdown below the classes', async ({ pa
 
 	await expect(notes.getByRole('heading', { level: 1, name: 'Studienplan' })).toBeVisible();
 	await expect(notes.getByRole('cell', { name: 'Netzsicherheit' })).toBeVisible();
-	const semester = await semesterSections(page).first().boundingBox();
-	const block = await notes.boundingBox();
-	expect(block!.y).toBeGreaterThan(semester!.y + semester!.height);
 
 	await page.reload();
 	await expect(notes.getByRole('heading', { level: 1, name: 'Studienplan' })).toBeVisible();
@@ -178,6 +175,15 @@ test('Scenario: Semesters are listed newest first with archived ones collapsed',
 	await archived.getByRole('button', { name: 'WS 25/26', exact: true }).click();
 	await expect(classCards(archived)).toHaveText(/Analysis I/);
 	await expect(archived.getByRole('button', { name: 'New class' })).toHaveCount(0);
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.locator('#uni-arch-panel')).toHaveJSProperty('inert', false);
+	// the page runs under reduced motion: the group opens with its opacity only, no growing track
+	const property = await page.locator('#uni-arch-panel').evaluate((el) => getComputedStyle(el).transitionProperty);
+	expect(property).not.toMatch(/all|grid-template-rows|height|transform|translate|scale/);
+
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(page.locator('#uni-arch-panel')).toHaveJSProperty('inert', true);
 });
 
 test('Scenario: No semesters shows an empty state', async ({ page, request }) => {
@@ -185,6 +191,7 @@ test('Scenario: No semesters shows an empty state', async ({ page, request }) =>
 	await page.goto('/uni');
 
 	await expect(emptyState(page)).toBeVisible();
+	await expect(page.getByRole('heading', { name: /\.$/ })).toHaveCount(0);
 	await expect(page.getByRole('region', { name: 'Start with the semester you are in now' }).getByRole('button', { name: 'New semester' })).toBeVisible();
 	await expect(semesterSections(page)).toHaveCount(0);
 	await expect(sprintTodos(page)).toHaveCount(0);
@@ -202,51 +209,6 @@ test('Scenario: Semester without classes offers New class', async ({ page, reque
 	await expect(section.getByRole('heading', { name: 'No classes yet' })).toBeVisible();
 	await expect(section.getByRole('button', { name: 'New class' })).toBeVisible();
 	await expect(classCards(section)).toHaveCount(0);
-});
-
-test('Scenario: Classes are one row each', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [UNI],
-		uniAspect: 0,
-		semesters: [{ name: 'WS 26/27' }],
-		classes: ['One', 'Two', 'Three'].map((name) => ({ semester: 0, name }))
-	});
-	for (const width of [375, 1600]) {
-		await page.setViewportSize({ width, height: 900 });
-		await page.goto('/uni');
-
-		const boxes = await classCards(page).evaluateAll((els) =>
-			els.map((el) => {
-				const r = el.getBoundingClientRect();
-				return { left: r.left, top: r.top, bottom: r.bottom };
-			})
-		);
-		expect(boxes).toHaveLength(3);
-		expect(new Set(boxes.map((b) => b.left)).size).toBe(1);
-		expect(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom - 1);
-		expect(boxes[2].top).toBeGreaterThanOrEqual(boxes[1].bottom - 1);
-	}
-});
-
-test('Scenario: Semester card fills the main column at 1600', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [UNI],
-		uniAspect: 0,
-		semesters: [{ name: 'WS 26/27' }],
-		classes: ['One', 'Two', 'Three', 'Four'].map((name) => ({
-			semester: 0,
-			name
-		}))
-	});
-	await page.setViewportSize({ width: 1600, height: 900 });
-	await page.goto('/uni');
-
-	await expect(classCards(page)).toHaveCount(4);
-	const column = (await activeSemesters(page).boundingBox())!;
-	const card = (await semesterSections(page).first().boundingBox())!;
-	const panel = (await uniPanel(page).boundingBox())!;
-	expect(Math.abs(card.width - column.width)).toBeLessThanOrEqual(2);
-	expect(panel.x).toBeGreaterThanOrEqual(column.x + column.width);
 });
 
 test('Scenario: Row shows the class summary', async ({ page, request }) => {
@@ -350,6 +312,8 @@ test('Scenario: New semester appears among the active ones', async ({ page, requ
 
 	await page.getByRole('button', { name: 'New semester' }).click();
 	const dialog = sheet(page, 'New semester');
+	await dialog.getByRole('button', { name: 'Add semester' }).click();
+	await expect(dialog.getByRole('alert')).toHaveText('Give it a name.');
 	await dialog.getByLabel('Semester name').fill('WS 26/27');
 	await dialog.getByRole('button', { name: 'Add semester' }).click();
 
@@ -467,6 +431,7 @@ test('Scenario: Archiving with open todos asks for confirmation', async ({ page,
 
 	// Unarchiving shows the class among the active ones again, with every todo done.
 	await archived.getByRole('button', { name: 'Semester actions' }).click();
+	await expect(page.getByRole('menuitem')).toHaveText(['Unarchive', 'Delete']);
 	await page.getByRole('menuitem', { name: 'Unarchive' }).click();
 	await expect(archivedGroup(page)).toHaveCount(0);
 	await expect(classCards(activeSemesters(page))).toContainText('No open todos');

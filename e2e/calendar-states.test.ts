@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { calendarCell, dayListEntries, expect, reset, seed, setClock, test } from './helpers';
+import { expect, test } from './fixtures';
+import { calendarCell, dayListEntries, reset, seed, setClock } from './helpers';
 
 // Tuesday 17 November 2026 in Berlin; 1 November 2026 is a Sunday.
 const TUESDAY = '2026-11-17T10:00:00Z';
@@ -29,27 +30,19 @@ async function open(page: Page, path = '/calendar?month=2026-11') {
 const exam = { semester: 0, name: 'Analysis', examAt: '2026-11-12T10:00', examRoom: 'H1' };
 const withExam = { aspects: [HEALTH, UNI], uniAspect: 1, semesters: [{ name: 'WS 26/27' }], classes: [exam] };
 
-test('Scenario: Phone shows marks and the day list below the month', async ({ page, request }) => {
+test('Scenario: Phone shows marks and the day list below the month @phone', async ({ page, request }) => {
 	await seed(request, { ...withExam, todos: [{ title: 'Dentist', day: '2026-11-12', startTime: '09:00' }] });
-	await page.setViewportSize({ width: 375, height: 800 });
 	await open(page);
 	await calendarCell(page, '2026-11-12').click();
 
 	const cell = calendarCell(page, '2026-11-12');
 	await expect(cell).toHaveAttribute('aria-pressed', 'true');
 	await expect(marks(cell)).toHaveCount(2);
-	await expect(marks(cell).nth(0)).toHaveCSS('border-top-left-radius', /[1-9]/);
-	await expect(marks(cell).nth(1)).toHaveCSS('border-top-left-radius', '0px');
 	await expect(cell.getByText('Dentist')).toBeHidden();
 	const list = dayList(page);
 	await expect(dayListEntries(list)).toHaveCount(2);
 	await expect(list).toContainText('Dentist');
 	await expect(list).toContainText('Exam · H1');
-	const month = (await grid(page).boundingBox())!;
-	const below = (await list.boundingBox())!;
-	expect(below.y).toBeGreaterThanOrEqual(month.y + month.height);
-	const box = (await cell.boundingBox())!;
-	expect(box.width).toBeGreaterThanOrEqual(44);
 });
 
 test('Scenario: Desktop shows titles in cells and a side day list', async ({ page, request }) => {
@@ -59,9 +52,6 @@ test('Scenario: Desktop shows titles in cells and a side day list', async ({ pag
 
 	await expect(titles(calendarCell(page, '2026-11-12'))).toHaveText(['Dentist']);
 	await calendarCell(page, '2026-11-12').click();
-	const month = (await grid(page).boundingBox())!;
-	const list = (await dayList(page).boundingBox())!;
-	expect(list.x).toBeGreaterThanOrEqual(month.x + month.width);
 	await expect(page.getByRole('complementary', { name: 'Day list', includeHidden: true })).toHaveCount(0);
 });
 
@@ -96,8 +86,6 @@ test('Scenario: Busy day and empty day', async ({ page, request }) => {
 	const cell = calendarCell(page, '2026-11-18');
 	await expect(titles(cell)).toHaveCount(2);
 	await expect(cell).toContainText('+7 more');
-	const quiet = (await calendarCell(page, '2026-11-20').boundingBox())!;
-	expect((await cell.boundingBox())!.height).toBeCloseTo(quiet.height, 0);
 	await cell.click();
 	await expect(dayListEntries(dayList(page))).toHaveCount(9);
 

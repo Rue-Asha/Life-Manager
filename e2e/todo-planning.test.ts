@@ -1,15 +1,15 @@
 import type { Page } from '@playwright/test';
-import { calendarCell, cellEntries, dayColumn, expect, openNewTodo, test, reset, seed, setClock, todoRow } from './helpers';
-import { boardColumn, contextRail, plannedLabel, sprintCard } from './sprint-locators';
+import { expect, test } from './fixtures';
+import { calendarCell, cellEntries, dayColumn, openNewTodo, posture, reset, seed, setClock, todoRow } from './helpers';
+import { boardColumn, plannedLabel, sprintCard } from './sprint-locators';
 
 // Wednesday 14 October 2026 in Berlin.
 const WEDNESDAY = '2026-10-14T10:00:00Z';
 const HEALTH = { name: 'Health', color: 'sage', icon: 'heart' } as const;
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, WEDNESDAY);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
@@ -180,40 +180,6 @@ test('Scenario: Board card shows the planned date and slot', async ({ page, requ
 	await expect(card).toContainText('Due Fri 16');
 });
 
-test('Scenario: Board card shows the whole planned label at 1440 with the rail', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [HEALTH],
-		sprint: { state: 'active', weekStart: WEEK },
-		todos: [
-			{
-				title: 'Dentist',
-				aspect: 0,
-				inSprint: true,
-				day: '2026-10-15',
-				startTime: '18:00',
-				endTime: '19:00',
-				dueDate: '2026-10-16',
-				priority: 1
-			}
-		]
-	});
-	await page.setViewportSize({ width: 1440, height: 900 });
-
-	await page.goto('/sprint?view=board');
-	await expect(contextRail(page)).toBeVisible();
-	const card = sprintCard(boardColumn(page, 'todo'), 'Dentist');
-	await expect(plannedLabel(card)).toHaveText('18:00–19:00');
-	await expect(card).toContainText('Thu 15 · 18:00–19:00');
-	const clipped = await card.evaluate((el) => {
-		const box = el.getBoundingClientRect();
-		return [...el.querySelectorAll<HTMLElement>('.facts > li')].filter((n) => {
-			const r = n.getBoundingClientRect();
-			return n.scrollWidth > n.clientWidth || r.right > box.right + 0.5 || r.left < box.left - 0.5;
-		}).length;
-	});
-	expect(clipped).toBe(0);
-});
-
 test('Regression: saving a due-dated sprint todo plans it on its due day', async ({ page, request }) => {
 	await seed(request, {
 		aspects: [HEALTH],
@@ -252,7 +218,7 @@ test('Regression: saving a due-dated sprint todo plans it on its due day', async
 	}
 });
 
-test('Scenario: Week cards show only the slot', async ({ page, request }) => {
+test('Scenario: Week cards show only the slot @both', async ({ page, request }) => {
 	await setClock(request, THURSDAY);
 	await seed(request, {
 		aspects: [HEALTH],
@@ -263,18 +229,17 @@ test('Scenario: Week cards show only the slot', async ({ page, request }) => {
 		]
 	});
 
-	for (const width of [1440, 375]) {
-		await page.setViewportSize({ width, height: 900 });
-		await page.goto('/sprint?view=week');
-		const column = dayColumn(page, '2026-10-15');
-		const slotted = sprintCard(column, 'Dentist');
-		const plain = sprintCard(column, 'Laundry');
-		// A week chip shows the start only ("18:00"); the phone's row keeps the whole slot.
-		await expect(plannedLabel(slotted)).toHaveText(width === 1440 ? '18:00' : '18:00–19:30');
-		await expect(plannedLabel(slotted)).not.toContainText('Oct');
-		await expect(plain).toBeVisible();
-		await expect(plannedLabel(plain)).toHaveCount(0);
-	}
+	const desktop = posture(page) === 'desktop';
+	if (desktop) await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/sprint?view=week');
+	const column = dayColumn(page, '2026-10-15');
+	const slotted = sprintCard(column, 'Dentist');
+	const plain = sprintCard(column, 'Laundry');
+	// A week chip shows the start only ("18:00"); the phone's row keeps the whole slot.
+	await expect(plannedLabel(slotted)).toHaveText(desktop ? '18:00' : '18:00–19:30');
+	await expect(plannedLabel(slotted)).not.toContainText('Oct');
+	await expect(plain).toBeVisible();
+	await expect(plannedLabel(plain)).toHaveCount(0);
 });
 
 test('Scenario: Sprint row shows the slot next to its day', async ({ page, request }) => {
@@ -298,25 +263,6 @@ test('Scenario: Sprint row shows the slot next to its day', async ({ page, reque
 	await expect(plannedLabel(todayRow)).toHaveText('18:00–19:30');
 	await expect(todayRow.getByRole('combobox', { name: 'Day' })).toHaveCount(0);
 	await expect(todayRow.getByRole('button', { name: 'Pick a day' })).toHaveCount(0);
-});
-
-test('Scenario: Planned labels do not scroll the phone sideways', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [HEALTH],
-		sprint: { state: 'active', weekStart: WEEK },
-		todos: [
-			{ title: 'Dentist', aspect: 0, inSprint: true, day: '2026-10-14', startTime: '18:00', endTime: '19:30', dueDate: '2026-10-30' },
-			{ title: 'Taxes', aspect: 0, day: '2026-10-27', startTime: '18:00', endTime: '19:30', dueDate: '2026-10-30' }
-		]
-	});
-	await page.setViewportSize({ width: 375, height: 800 });
-
-	for (const path of ['/', '/backlog', '/sprint?view=aspect', '/sprint?view=board', '/sprint?view=week']) {
-		await page.goto(path);
-		await expect(plannedLabel(page).first()).toBeVisible();
-		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-		expect(overflow, path).toBeLessThanOrEqual(0);
-	}
 });
 
 const quickAddForm = (page: Page) => page.getByRole('form', { name: 'New todo' });
@@ -398,74 +344,6 @@ test('Regression: quick add in a week day column stores the slot on that day', a
 	await page.goto('/backlog');
 	await expect(page.getByRole('heading', { level: 1, name: 'Backlog' })).toBeVisible();
 	await expect(rowOf(page, 'Laundry')).toHaveCount(0);
-});
-
-const plusHour = (t: string, hours: number) => `${String(Number(t.slice(0, 2)) + hours).padStart(2, '0')}${t.slice(2)}`;
-
-test('Regression: the time row appears only once a day is planned', async ({ page, request }) => {
-	await seed(request, { aspects: [HEALTH], todos: [{ title: 'Dentist', aspect: 0 }] });
-	await openEditor(page, 'Dentist');
-
-	await expect(editor(page).getByLabel('From', { exact: true })).toHaveCount(0);
-	await expect(editor(page).getByLabel('To', { exact: true })).toHaveCount(0);
-	await editor(page).getByLabel('Planned', { exact: true }).fill('2026-11-03');
-	await expect(editor(page).getByLabel('From', { exact: true })).toBeVisible();
-	await expect(editor(page).getByLabel('To', { exact: true })).toBeVisible();
-	await editor(page).getByLabel('To', { exact: true }).fill('19:30');
-	await editor(page).getByLabel('From', { exact: true }).fill('18:00');
-	await expect(editor(page).getByLabel('To', { exact: true })).toHaveValue('19:30');
-	await expect(editor(page).getByText('1 h 30 min', { exact: true })).toBeVisible();
-});
-
-test('Regression: Add time and the length chips set To', async ({ page, request }) => {
-	await seed(request, { aspects: [HEALTH], todos: [{ title: 'Dentist', aspect: 0, day: '2026-11-03' }] });
-	await openEditor(page, 'Dentist');
-	const from = editor(page).getByLabel('From', { exact: true });
-	const to = editor(page).getByLabel('To', { exact: true });
-
-	await editor(page).getByRole('button', { name: 'Add time' }).click();
-	await expect(from).toHaveValue(/^\d\d:00$/);
-	const start = await from.inputValue();
-	await expect(to).toHaveValue(plusHour(start, 1));
-	await expect(editor(page).getByRole('button', { name: '1h', exact: true })).toHaveAttribute('aria-pressed', 'true');
-
-	await editor(page).getByRole('button', { name: '2h', exact: true }).click();
-	await expect(to).toHaveValue(plusHour(start, 2));
-	await expect(editor(page).getByText('2 h', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(editor(page)).toHaveCount(0);
-	await expect(plannedLabel(rowOf(page, 'Dentist'))).toHaveText(`Tue 3 Nov · ${start}–${plusHour(start, 2)}`);
-});
-
-test('Regression: moving From keeps the length of the slot', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [HEALTH],
-		todos: [{ title: 'Dentist', aspect: 0, day: '2026-11-03', startTime: '18:00', endTime: '19:30' }]
-	});
-	await openEditor(page, 'Dentist');
-
-	await editor(page).getByLabel('From', { exact: true }).fill('09:00');
-	await expect(editor(page).getByLabel('To', { exact: true })).toHaveValue('10:30');
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(editor(page)).toHaveCount(0);
-	await page.reload();
-	await expect(plannedLabel(rowOf(page, 'Dentist'))).toHaveText('Tue 3 Nov · 09:00–10:30');
-});
-
-test('Scenario: Retyping From after clearing it restores the slot length', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [HEALTH],
-		todos: [{ title: 'Dentist', aspect: 0, day: '2026-11-03', startTime: '18:00', endTime: '19:30' }]
-	});
-	await openEditor(page, 'Dentist');
-	const from = editor(page).getByLabel('From', { exact: true });
-	const to = editor(page).getByLabel('To', { exact: true });
-
-	await from.fill('');
-	await expect(to).toHaveValue('');
-	await from.fill('09:00');
-	await expect(to).toHaveValue('10:30');
-	await expect(editor(page).getByText('1 h 30 min', { exact: true })).toBeVisible();
 });
 
 test('Regression: a cleared slot does not leak into the next quick add', async ({ page, request }) => {

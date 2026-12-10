@@ -11,7 +11,7 @@ rules:
     - Always include "Done criteria" as a short checklist an outsider could verify.
     - State the "Appetite" in one line (e.g. "one evening"). Exceeding it means renegotiating scope.
   specs:
-    - Every scenario ends with a line `- **proof:** unit | e2e | manual (<reason>)`.
+    - Every scenario ends with a line `- **proof:** unit | component | e2e | manual (<reason>)`.
     - Use `manual` only with a concrete reason (e.g. visual judgement, real hardware).
     - 'The test that proves a scenario is named "Scenario: <scenario title>". If one test proves several scenarios, write its name into their proof lines: e2e ("<test name>").'
   design:

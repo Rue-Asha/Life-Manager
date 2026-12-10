@@ -1,0 +1,4 @@
+Scenario: Refused move returns the item to where it was
+Scenario: Route changes and view switches use a view transition
+Scenario: Navigation without View Transitions is instant
+Scenario: Reduced motion navigates without a transition

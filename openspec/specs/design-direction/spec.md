@@ -34,15 +34,12 @@ The app SHALL vendor fingerprint 2.1.0 through `Design-System/scripts/sync.sh` (
 ### Requirement: Aspect colours on fingerprint tokens
 The eight aspect colours (sage, sky, lavender, ochre, berry, lagoon, tangerine, slate) SHALL resolve to the fingerprint's `--aspect-<name>` tokens, with `--aspect-ink` for an icon on its chip; tints derive from those tokens. Stored aspect colours SHALL keep their current names, so no data changes. An aspect colour is content: it SHALL never stand in for the accent or carry a state alone. (S26, R5)
 
+**Reason**: Scenario dropped: "Stored aspect colours render without a data change": it read the computed background of a token, a CSS value cut by S10; "Every aspect colour has a fingerprint token" (unit) stays.
+
 #### Scenario: Every aspect colour has a fingerprint token
 - **WHEN** the keys of `ASPECT_COLORS` and the vendored `src/lib/styles/fingerprint/tokens.css` are read
 - **THEN** each of the eight keys has a `--aspect-<key>` token, and every colour `aspect-style.ts` returns is a `var(--aspect-…)` reference, no literal
 - **proof:** unit
-
-#### Scenario: Stored aspect colours render without a data change
-- **WHEN** aspects with each of the eight colours exist and `/aspects` is opened
-- **THEN** each aspect's icon chip has the computed background of its `--aspect-<colour>` token
-- **proof:** e2e
 
 ### Requirement: Wireframes at gate 4
 Before hi-fi work, `openspec/changes/redesign/references.md` SHALL cite Mobbin references per flow (URL plus screen id), and greyscale wireframes SHALL exist for every screen and overlay in the inventory (SC1–SC16, G1–G8) at `/__mockups/redesign/wire/**`, using fingerprint type and spacing only (no accent, imagery, shadow or decoration), each with normal and worst-case data. The mockup routes SHALL answer 404 unless `LM_TEST=1`. A shots e2e SHALL render every mockup page at 375, 768 and 1280 px with normal and worst-case data. Rue's sign-off SHALL be recorded in design.md → "Gate log" before any hi-fi unit starts. (S28)
@@ -139,25 +136,17 @@ Every route SHALL render every state its contract section lists as applying (emp
 #### Scenario: Contract strings stay
 - **WHEN** the copy module and the rendered empty states of Today, Backlog, Recurring, Projects and Uni are compared with contract §7
 - **THEN** each listed string appears unchanged
-- **proof:** e2e
+- **proof:** unit (the copy module and the contract §7 strings in `src/`); e2e ("Scenario: Empty states render the contract copy" renders the empty states of Today, Backlog, Recurring, Projects and Uni)
 
 ### Requirement: Accessibility floor
 Every screen SHALL meet WCAG 2.2 AA: phone targets of at least 44 × 44 px (24 × 24 minimum for inline controls), visible focus that is not obscured by the bars, no horizontal scroll from 320 to 1920 px, and reduced motion honoured. (S24)
 
+**Reason**: Scenarios dropped: "Controls meet the target sizes" (a geometry sweep of bounding boxes and `elementFromPoint` reach) and "Focus is visible and not obscured" (focus-ring geometry and clip checks), both cut by S10. Axe `target-size` and `color-contrast` in the layout smoke replace the first, with the todo row title button and the project badge link excused by element; the focus-ring clause has no replacement (accepted gap, listed in the coverage report), tab reachability is axe's.
+
 #### Scenario: No horizontal page scroll from 320 to 1920
 - **WHEN** every route is opened with the worst-case seed at 320, 390, 768, 1280 and 1920 px
 - **THEN** none scrolls horizontally
-- **proof:** e2e
-
-#### Scenario: Controls meet the target sizes
-- **WHEN** every route is opened at 375 px on a touch viewport
-- **THEN** every button, link and form control in the bars, lists and dialogs is at least 44 × 44 px, and inline controls inside text are at least 24 × 24 px
-- **proof:** e2e
-
-#### Scenario: Focus is visible and not obscured
-- **WHEN** Rue tabs through Today, Sprint and Backlog at 375 px and 1280 px
-- **THEN** each focused element shows a focus ring and is not covered by the top bar, the pill bar or the toast
-- **proof:** e2e
+- **proof:** e2e (the `@nightly` tier)
 
 #### Scenario: Reduced motion removes movement
 - **WHEN** with `prefers-reduced-motion: reduce` Rue navigates, opens a dialog and a menu, and moves a todo
@@ -175,39 +164,18 @@ Every screen SHALL meet WCAG 2.2 AA: phone targets of at least 44 × 44 px (24 �
 - **proof:** e2e
 
 #### Scenario: A row title only takes clicks inside its own row
-- **WHEN** Rue clicks the lower edge of a todo row, or the lower edge of a group toggle, on Today, Backlog and Sprint at 375 px and at 1280 px
-- **THEN** the click belongs to that row or toggle: no editor opens for the title of the row below, and the toggle changes its `aria-expanded`
-- **proof:** e2e
-
-### Requirement: Chrome text must not select
-Chrome text must not select. Text that cannot be edited — kickers, headings, ledes, counts, card text, navigation links, labels, chips, menu items and buttons — SHALL show the default cursor (or its control's pointer inside a link or button), never the text cursor, and SHALL NOT start a text selection or the long-press callout. Only fields (inputs, textareas, selects, editable text) and what Rue wrote herself (todo, project and class notes rendered from Markdown, todo titles in the editor) SHALL be selectable and show the text cursor. (S24)
-
-#### Scenario: Chrome and reading text show the default cursor
-- **WHEN** Today and a project page are opened on the desktop with seeded data
-- **THEN** the page heading, a kicker, a count, a navigation link, a list group heading and a button have computed cursor `default` or `pointer` and `user-select: none`, never `text` or `auto`
-- **proof:** e2e
-
-#### Scenario: Fields and own notes stay selectable
-- **WHEN** the todo editor and a project page with Markdown notes are opened on the desktop
-- **THEN** the title field and the notes textarea have computed cursor `text`, and the rendered notes allow text selection
-- **proof:** e2e
-
-#### Scenario: Group labels are chrome, semester names stay the user's text
-- **WHEN** Rue opens a project page with a Done group and `/uni` with an archived semester
-- **THEN** the labels "Done (1)" and "Archived (1)" show the default or pointer cursor and do not select, while the semester name inside the opened Archived group keeps the text cursor and selects
+- **WHEN** on Backlog at 375 px and at 1280 px Rue clicks the lower edge of a group toggle, and the gap just above a row that sits directly below another row
+- **THEN** the toggle changes its `aria-expanded` and no editor opens, and the editor of the row below does not open
 - **proof:** e2e
 
 ### Requirement: Shared dialogs, menus, toast and error pages
 Dialogs and sheets SHALL be built on the fingerprint `sheet` primitive (a centred card from 768 px, a bottom sheet below), trap focus, return it to their trigger, and close on Escape, their close control and an outside click. Every confirmation dialog of contract §6 "Confirmations" SHALL keep its title, message and button labels. The undo toast SHALL be the only toast (`role="status"`, 5 s, "Undo"), announced without taking focus, and SHALL sit above the pill bar, never covering it. Menus SHALL be built on the fingerprint `menu` primitive. Empty states SHALL use the `empty-state` primitive. Unknown ids on `/aspects/[id]`, `/projects/[id]` and `/uni/classes/[id]` SHALL show a fingerprint 404 page with status 404 and a link back to the list. (S23)
 
+**Reason**: Scenarios dropped: "Dialogs are bottom sheets on the phone and cards from 768 px" (bounding boxes of the sheet and card) and "Toast does not cover the pill bar" (bounding boxes), both cut by S10; the toast's `role="status"` and no-focus part moved to "Undo toast is announced without taking focus". The centred card from 768 px and the toast above the pill bar are no longer asserted (accepted gap, listed in the coverage report).
+
 #### Scenario: Every dialog traps focus and returns it
 - **WHEN** the todo editor, the quick add, each confirmation dialog and the backlog sheet are opened in turn and closed with Escape
 - **THEN** focus stays inside each while open and returns to its trigger after closing
-- **proof:** e2e
-
-#### Scenario: Dialogs are bottom sheets on the phone and cards from 768 px
-- **WHEN** the todo editor is opened at 375 px and at 1280 px
-- **THEN** at 375 px it is anchored to the bottom edge of the viewport and at 1280 px it is centred
 - **proof:** e2e
 
 #### Scenario: Confirmation dialogs keep their copy
@@ -215,28 +183,33 @@ Dialogs and sheets SHALL be built on the fingerprint `sheet` primitive (a centre
 - **THEN** each shows its listed title and confirm label and "Cancel"
 - **proof:** e2e
 
-#### Scenario: Toast does not cover the pill bar
-- **WHEN** at 375 px Rue ticks a todo done on Today and the undo toast shows
-- **THEN** the toast's bottom edge is above the pill bar's top edge and it is announced by a `role="status"` element without moving focus
-- **proof:** e2e
-
 #### Scenario: Unknown detail ids show the 404 page
 - **WHEN** `/aspects/99999`, `/projects/99999` and `/uni/classes/99999` are opened
 - **THEN** each answers 404, renders inside the fingerprint frame and links back to its list
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Unknown aspect shows Aspect not found", "Scenario: Unknown project shows Project not found", "Scenario: Unknown class shows Class not found")
 
 #### Scenario: Opening and closing an overlay keeps the scroll position
 - **WHEN** with the page scrolled on Today, Sprint and Backlog at 375 px and at 1280 px Rue opens "New todo" and the todo editor and closes each with Escape
 - **THEN** the scroll position is unchanged while each is open and after each closes
 - **proof:** e2e
 
+#### Scenario: Undo toast is announced without taking focus
+- **WHEN** at 375 px Rue ticks a todo done on Today and the undo toast shows
+- **THEN** the toast is a `role="status"` element with an "Undo" button and focus is not inside it
+- **proof:** component ("Scenario: Undo toast is announced without taking focus"); e2e ("Scenario: Ticking done offers undo")
+
 ### Requirement: Spec-named tests survive the redesign
-Every e2e test that a `proof:` line in `openspec/specs` names (by quoted name, or as "Scenario: <title>" for a bare `e2e` line) and that exists at the start of this change SHALL be recorded in `scripts/spec-tests.txt` and SHALL still exist in `e2e/` at every merge, unless this change REMOVES or MODIFIES its requirement and the delta names the test's replacement or deletion; the unit that retires such a test removes its line in the same commit. `__test/*` hooks stay unchanged. (S27)
+Every e2e test that a `proof:` line in `openspec/specs` names (by quoted name, or as "Scenario: <title>" for a bare `e2e` line) SHALL be recorded in `scripts/spec-tests/<capability>.txt` (one file per capability, one title per line, without tags; a test that moves to a component or unit test keeps its line) and SHALL still exist at every merge among the test titles in `e2e/`, `src/**/*.test.ts` and `scripts/*.test.ts`, compared with the title tags `@phone`, `@both`, `@smoke` and `@nightly` stripped, unless a change REMOVES or MODIFIES its scenario and the delta names the test's replacement or removal; the unit that retires or renames such a test edits its line in the same commit. `__test/*` hooks stay unchanged. (S27)
 
 #### Scenario: Every spec-named e2e test still exists
-- **WHEN** every title in `scripts/spec-tests.txt` is looked up among the test titles in `e2e/`
-- **THEN** each is found, and every line removed from the list since it was recorded is a test that a delta of this change retires or renames
-- **AND** the removal check is done by the reviewer against the deltas (`git log -p scripts/spec-tests.txt`)
+- **WHEN** every title in `scripts/spec-tests/*.txt` is looked up among the test titles of `e2e/`, `src/**/*.test.ts` and `scripts/*.test.ts` with tags stripped
+- **THEN** each is found, and every line removed from the lists since they were split is a test that a delta of this change retires or renames
+- **AND** the removal check is done by the reviewer against the deltas (`git log -p scripts/spec-tests/`)
+- **proof:** unit
+
+#### Scenario: A tagged or moved test still counts
+- **WHEN** a listed test's title gains a tag suffix such as ` @phone`, or the test moves from `e2e/` to a component or unit test with the same "Scenario: <title>" name
+- **THEN** the guard still finds it
 - **proof:** unit
 
 ### Requirement: No old styling
@@ -256,4 +229,20 @@ Every e2e test that a `proof:` line in `openspec/specs` names (by quoted name, o
 - **WHEN** `package.json` is read
 - **THEN** the `proof` script is the line `sync.sh` writes, with `check-slop` and no `--baseline`
 - **proof:** unit
+
+### Requirement: Layout and accessibility smoke
+One e2e file, `e2e/layout-smoke.test.ts`, SHALL replace the CSS, geometry and motion e2e: core pages SHALL not scroll
+sideways in the `phone` and `desktop` projects, and `@axe-core/playwright` SHALL find no serious or critical violation on
+them. An axe violation SHALL be excluded per rule and selector with a one-line reason in the test and listed at Gate 2,
+not fixed in app code in this change. `check-slop` and `check-drift` keep guarding tokens.
+
+#### Scenario: Core pages do not scroll sideways
+- **WHEN** Today, Sprint, Backlog, Calendar, Aspects, an aspect page, Uni, Projects, Recurring and Sync are opened with seeded data in the `phone` and the `desktop` project
+- **THEN** none of them is wider than the viewport
+- **proof:** e2e
+
+#### Scenario: Core pages have no serious accessibility violations
+- **WHEN** `@axe-core/playwright` scans the same core pages on desktop
+- **THEN** it reports no serious or critical violation, apart from the exclusions listed in the test, each with its rule, selector and a one-line reason
+- **proof:** e2e
 

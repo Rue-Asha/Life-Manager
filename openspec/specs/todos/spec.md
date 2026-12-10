@@ -133,6 +133,8 @@ A linked todo SHALL show a muted project badge (glyph + project name) in `TodoRo
 renders; clicking it opens the project's detail page. Todos without a link show no badge. At 375 px the
 badge wraps under the title. (S12)
 
+**Reason**: Scenario dropped: "Badge wraps under the title on a phone": bounding boxes and `scrollWidth` only (S10); the badge itself stays proven by "Linked todo shows the project badge".
+
 #### Scenario: Linked todo shows the project badge
 - **WHEN** during a running sprint a linked todo is shown on Backlog, and another linked todo on Sprint and Today, and Rue clicks a badge
 - **THEN** each row shows the badge with the project's name, and the click opens `/projects/<id>`
@@ -141,11 +143,6 @@ badge wraps under the title. (S12)
 #### Scenario: Unlinked todo shows no badge
 - **WHEN** a todo without a project link is shown on Backlog
 - **THEN** its row has no project badge
-- **proof:** e2e
-
-#### Scenario: Badge wraps under the title on a phone
-- **WHEN** a linked todo with a long title is shown on Backlog at 375 px
-- **THEN** the badge sits below the title and the page does not scroll horizontally
 - **proof:** e2e
 
 ### Requirement: Link Uni todos to a class
@@ -214,6 +211,8 @@ A class-linked todo SHALL show a muted class badge (class icon in its colour, cl
 the revised control instead; clicking it opens the class's detail page. Todos without a class show no
 badge. At 375 px the badge wraps under the title. (uni-hub S13)
 
+**Reason**: Scenario dropped: "Class badge wraps under the title on a phone": bounding boxes and `scrollWidth` only (S10); the badge itself stays proven by "Linked todo shows the class badge".
+
 #### Scenario: Linked todo shows the class badge
 - **WHEN** during a running sprint a class todo of type LEC is shown on Backlog, and another class todo on Sprint and Today, and Rue clicks a badge
 - **THEN** each row shows the badge with the class icon, the class name and the type, and the click opens `/uni/classes/<id>`
@@ -222,11 +221,6 @@ badge. At 375 px the badge wraps under the title. (uni-hub S13)
 #### Scenario: Todo without class shows no class badge
 - **WHEN** a Uni-aspect todo without class is shown on Backlog
 - **THEN** its row has no class badge
-- **proof:** e2e
-
-#### Scenario: Class badge wraps under the title on a phone
-- **WHEN** a class todo with a long title is shown on Backlog at 375 px
-- **THEN** the badge sits below the title and the page does not scroll horizontally
 - **proof:** e2e
 
 #### Scenario: Class detail rows show the type instead of the badge
@@ -306,7 +300,7 @@ quick add starts with its day filled in, and a day column whose date was removed
 #### Scenario: Archived class todo cannot be planned
 - **WHEN** a request to the `/todos` `setDay` action and one to the `update` action with a `day` are posted for a class todo of an archived semester
 - **THEN** both fail with error `archived` and the todo's day and slot are unchanged
-- **proof:** e2e
+- **proof:** unit
 
 #### Scenario: Creating on a day follows the placement rule
 - **WHEN** today is the Monday after an active sprint of 2026-10-12 to 2026-10-18, and todos are created with a day target of 2026-10-15, a day target of 2026-10-19, and the sprint target
@@ -341,7 +335,7 @@ quick add starts with its day filled in, and a day column whose date was removed
 #### Scenario: Retyping From after clearing it restores the slot length
 - **WHEN** Rue opens a todo planned with 18:00–19:30, clears "From" (so "To" is empty) and types 09:00
 - **THEN** "To" is 10:30 and the length reads "1 h 30 min"
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: A cleared slot does not leak into the next quick add
 - **WHEN** in a quick add on Backlog Rue plans 2026-11-03 with 18:00–19:30, clears "From", adds the todo, and in the same open form sets "Planned" again and types "From" 09:00; and after typing "To" 10:00, clearing "From" and "Remove plan", plans 2026-11-04 and types "From" 11:00
@@ -385,17 +379,17 @@ and when "Planned" is cleared, so it never carries over to another todo. (S3)
 #### Scenario: Time row appears only once a day is planned
 - **WHEN** Rue opens an unplanned todo, then sets "Planned" to 2026-11-03, types "To" 19:30 and then "From" 18:00
 - **THEN** there is no "From" or "To" before the date is set, both are editable after it, "To" keeps 19:30 and the length reads "1 h 30 min"
-- **proof:** e2e — `Regression: the time row appears only once a day is planned`
+- **proof:** component ("Regression: the time row appears only once a day is planned")
 
 #### Scenario: Add time and the length shortcuts set the end
-- **WHEN** Rue opens a todo planned for 2026-11-03 without a slot, clicks "Add time", then "2h", and saves
-- **THEN** "From" is a full hour, "To" is one hour after it with "1h" pressed, then two hours after it with the length "2 h", and the row shows that slot
-- **proof:** e2e — `Regression: Add time and the length chips set To`
+- **WHEN** Rue opens a todo planned for 2026-11-03 without a slot, clicks "Add time", then "2h"
+- **THEN** "From" is a full hour, "To" is one hour after it with "1h" pressed, then two hours after it with "2h" pressed and the length "2 h"
+- **proof:** component ("Regression: Add time and the length chips set To")
 
 #### Scenario: Moving the start keeps the length
-- **WHEN** Rue changes "From" of a todo planned with 18:00–19:30 to 09:00 and saves
-- **THEN** "To" reads 10:30 and the row shows "Tue 3 Nov · 09:00–10:30"; `shiftEnd` stops the end at 23:59 and drops it when the start is 23:59
-- **proof:** e2e — `Regression: moving From keeps the length of the slot`; unit — `Regression: a moved start keeps the slot length`
+- **WHEN** Rue changes "From" of a todo planned with 18:00–19:30 to 09:00
+- **THEN** "To" reads 10:30 and the length reads "1 h 30 min"; `shiftEnd` stops the end at 23:59 and drops it when the start is 23:59
+- **proof:** component ("Regression: moving From keeps the length of the slot"); unit ("Regression: a moved start keeps the slot length")
 
 #### Scenario: Times are typed without a browser picker
 - **WHEN** in a browser whose `showPicker()` throws for time inputs (as Firefox does), Rue clicks "From" and types 1800, clicks "To" and types 1930, and saves
@@ -437,6 +431,8 @@ the label shows only the slot, and nothing when there is no slot. (S4)
 ### Requirement: Todo editor on the fingerprint
 The todo editor SHALL render on the fingerprint `sheet` primitive (bottom sheet below 768 px, centred card from 768 px) with every field: title, aspect, priority, due date, status, planned day and slot, Markdown notes, checklist, the project link only for the IT aspect and the class link with type only for the Uni aspect, and "Delete todo" behind its confirmation ("Delete this todo?"). Long titles and notes SHALL wrap inside the editor; an empty checklist shows its add control; a todo of an archived semester's class opens read-only. (S6)
 
+**Reason**: Scenario merged: "Long title and notes wrap in the editor" went into "Editor shows every field and saves" (a 200-character title and 4,000-character notes survive a save and reload); wrapping, reachability and Save-in-viewport are bounding boxes and `scrollHeight`, cut by S10.
+
 #### Scenario: Editor shows every field and saves
 - **WHEN** Rue opens a sprint todo of the IT aspect, changes priority, due date, status, day and slot, adds a checklist item, writes notes and picks a project, and saves
 - **THEN** after reload every changed value is shown in the editor
@@ -447,15 +443,15 @@ The todo editor SHALL render on the fingerprint `sheet` primitive (bottom sheet 
 - **THEN** Health shows no Project or Class field, IT shows Project only, and Uni shows Class and Type only
 - **proof:** e2e
 
-#### Scenario: Long title and notes wrap in the editor
-- **WHEN** a todo with a 200-character title and 4,000 characters of notes is opened at 375 px
-- **THEN** both are fully reachable inside the editor, its save control stays reachable, and the page does not scroll horizontally
-- **proof:** e2e
+#### Scenario: Long title and notes round-trip in the editor
+- **WHEN** a todo with a 200-character title is opened, 4,000 characters of notes are written into it, and it is saved
+- **THEN** after reload the editor shows the full title and the full notes
+- **proof:** e2e ("Scenario: Editor shows every field and saves")
 
 #### Scenario: Delete asks first
 - **WHEN** Rue presses "Delete todo" in the editor
 - **THEN** "Delete this todo?" asks with "Delete todo" and "Cancel"; Cancel keeps the todo, confirming removes it
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Deleting a todo asks for confirmation")
 
 #### Scenario: Archived class todo opens read-only
 - **WHEN** a todo of an archived semester's class is opened from a list

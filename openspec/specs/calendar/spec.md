@@ -47,6 +47,8 @@ sprint todos without an explicit day are not shown as entries. Days before the a
 sprint) show only real todos; the active sprint's week shows its real instances only, and a day that already lists a real instance of a rule (e.g. the Sunday a sprint's review closed it, with no sprint active) gets no projection of that rule, so nothing appears twice.
 Within a day all-day entries come first, then timed ones by start time, ties by title. (calendar-planning S12)
 
+**Reason**: Assertions dropped from "Calendar names the aspect and marks projections": computed radius, border width, `line-through` and token colours, CSS values cut by S10. "Done ones muted (never struck through)", the mark shapes and "no aspect colour" are no longer asserted; the titles, the aspect line, "Projected" and the due marker stay (accepted gap, listed in the coverage report).
+
 #### Scenario: Planned todos are entries, due dates are a separate list
 - **WHEN** the month 2026-10 is built with a backlog todo planned 2026-10-21 18:00–19:30, an active-sprint todo on 2026-10-15 without slot, a done todo of a closed sprint on 2026-10-02, a sprint todo without a day due 2026-10-16, and a backlog todo due 2026-10-22 without a planned date
 - **THEN** 2026-10-21 lists the first with 18:00–19:30, 2026-10-15 the second as all-day, 2026-10-02 the done todo marked done, and 2026-10-16 and 2026-10-22 have no entry but each lists its due todo in `due`
@@ -89,7 +91,7 @@ Within a day all-day entries come first, then timed ones by start time, ties by 
 
 #### Scenario: Calendar names the aspect and marks projections
 - **WHEN** on 2026-10-14 with no active sprint Rue opens `/calendar` at 1280 px with a Health todo planned 2026-10-21 18:00, a done todo planned 2026-10-13, a rule "Gym" for Thursday, and a backlog todo only due 2026-10-22
-- **THEN** the 2026-10-21 cell shows the todo's title with a dot mark and the day list for 2026-10-21 names "Health" beside its slot, the 2026-10-13 title is muted and not struck through, the 2026-10-15 cell shows "Gym" with a ring mark and its day list marks it "Projected", and the due-only todo's title appears nowhere in the grid (its 2026-10-22 cell shows only a due marker)
+- **THEN** the 2026-10-21 cell shows the todo's title and the day list for 2026-10-21 names "Health" beside its slot, the 2026-10-13 cell shows the done todo's title, the 2026-10-15 cell shows "Gym" and its day list marks it "Projected", and the due-only todo's title appears nowhere in the grid (its 2026-10-22 cell shows only a due marker)
 - **proof:** e2e
 
 #### Scenario: Recurring rule with a slot shows in later months
@@ -109,9 +111,11 @@ slot or "all day"; the selected day defaults to today when it is in the shown mo
 entries and without due todos lists "Nothing planned". No horizontal scroll at 375 px. (calendar-planning S13, S14)
 Each day with open due todos (`due_date` on that day, status not done, backlog or sprint, any day incl. past) SHALL show a due marker (flag glyph + count, an image named "<n> due") in its cell, on the phone grid and the wide grid, that does not count against the 2 visible titles or the 3 dots. The day list SHALL start with a "Due" section (a group named "Due", one list item per todo with its title and aspect) above the planned entries; a day without due todos has no marker and no section, and a day with only due todos shows marker and section and no empty-state text. Done todos are not shown. (deadline-calendar S4)
 
+**Reason**: Assertions dropped from the layout scenarios: grid and list bounding boxes, the horizontal-scroll check and the cell height comparison, geometry cut by S10. "All cells keeping the same height" and "no horizontal scroll at 375 px" are no longer asserted per scenario; sideways scroll on `/calendar` is in the layout smoke (accepted gap for the cell height, listed in the coverage report).
+
 #### Scenario: Phone shows marks and the selected day's list
 - **WHEN** on 2026-10-14 at 375 px Rue opens `/calendar` with five entries on 2026-10-14 and one on 2026-10-16, then taps the 2026-10-16 cell
-- **THEN** the 2026-10-14 cell is selected and shows 3 marks and a "+", the list below the grid shows the five entries with their slots or "all day", after the tap it shows the 2026-10-16 entry, and the page does not scroll horizontally
+- **THEN** the 2026-10-14 cell is selected and shows 3 marks and a "+", the list below the grid shows the five entries with their slots or "all day", and after the tap it shows the 2026-10-16 entry
 - **proof:** e2e
 
 #### Scenario: Selected day defaults to the 1st in another month
@@ -121,12 +125,12 @@ Each day with open due todos (`due_date` on that day, status not done, backlog o
 
 #### Scenario: Wide cells show up to two titles
 - **WHEN** at 1280 px Rue opens `/calendar` with five entries on 2026-10-21 and selects that day
-- **THEN** its cell shows two titles and "+3 more", and the day list beside the month (its left edge right of the grid's right edge) lists all five entries
+- **THEN** its cell shows two titles and "+3 more", and the day list lists all five entries
 - **proof:** e2e
 
 #### Scenario: Day list follows the month below 1024
 - **WHEN** at 900 px and at 1100 px Rue opens `/calendar` and selects a day with an entry
-- **THEN** no rail and no rail toggle exist; at 900 px the day list's top edge is below the month's bottom edge, at 1100 px its left edge is right of the month's right edge, and at both it lists that day's entry
+- **THEN** no rail and no rail toggle exist at either width, and the day list lists that day's entry
 - **proof:** e2e
 
 #### Scenario: Empty month shows Nothing planned
@@ -197,14 +201,16 @@ from the calendar, the calendar shows it on its new day, or no longer, when its 
 ### Requirement: Calendar on the fingerprint
 `/calendar?month=` SHALL render on the fingerprint: below 768 px the month grid shows marks per day and the selected day's list follows the month; from 768 px the cells show entry titles; the day list follows the month below 1024 px and sits beside it from 1024 px (gate 4 pick, see "Calendar layouts"). The key-facts card captioned with the shown month's name (its planned, projected, exams and due counts) stays (gate 5, Q7). Planned todos, projected recurring entries, exams and the Due list keep their behaviour; "Previous month", "Today" and "Next month" navigate; a todo entry opens the todo editor, a projection links its rule and an exam its class. Today SHALL be marked with `aria-current="date"`. (S14)
 
+**Reason**: Assertions dropped: the radius of the marks, the list-below-month and list-beside-grid bounding boxes, the 44 px cell width and the busy-versus-empty cell height comparison, geometry cut by S10; the marks, titles and day list stay.
+
 #### Scenario: Phone shows marks and the day list below the month
 - **WHEN** `/calendar` is opened at 375 px with a planned todo and an exam on the 12th, and Rue taps the 12th
-- **THEN** the 12th's cell shows marks and no titles, and the day list below the month lists both entries
+- **THEN** the 12th's cell shows two marks and no titles, and the day list lists both entries
 - **proof:** e2e
 
 #### Scenario: Desktop shows titles in cells and a side day list
 - **WHEN** `/calendar` is opened at 1280 px with a planned todo on the 12th
-- **THEN** the 12th's cell shows the todo title and the day list sits beside the month (its left edge right of the grid's right edge)
+- **THEN** the 12th's cell shows the todo title and no separate "Day list" rail exists
 - **proof:** e2e
 
 #### Scenario: Calendar entries open the editor or their link
@@ -214,7 +220,7 @@ from the calendar, the calendar shows it on its new day, or no longer, when its 
 
 #### Scenario: Busy day and empty day
 - **WHEN** a day has 9 entries and another day has none and no due todos
-- **THEN** the busy day's cell keeps the height of the other cells with two titles and "+7 more" from 768 px and its day list lists all nine; the empty day reads "Nothing planned"
+- **THEN** the busy day's cell shows two titles and "+7 more" from 768 px and its day list lists all nine; the empty day reads "Nothing planned"
 - **proof:** e2e
 
 #### Scenario: Month starting on Sunday and today marked

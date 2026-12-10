@@ -1,4 +1,5 @@
-import { expect, reset, seed, test } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed } from './helpers';
 
 test.beforeEach(async ({ request }) => {
 	await reset(request);

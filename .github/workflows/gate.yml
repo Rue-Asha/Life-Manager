@@ -15,9 +15,12 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    name: ci
+  build-and-test:
+    name: build-and-test
     runs-on: ${{ fromJSON(inputs.runner) }}
+    env:
+      # Keeps the e2e workers off the ports the other repos' runner instances use (PORT=4173+index, one shared network namespace).
+      PORT: "4500"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,7 +56,16 @@ jobs:
       - name: e2e against the unpacked tarball
         run: |
           echo "E2E_APP_DIR=$E2E_APP_DIR"
-          npm run test:e2e
+          npm run test:e2e -- --reporter=list,html --grep-invert @nightly
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

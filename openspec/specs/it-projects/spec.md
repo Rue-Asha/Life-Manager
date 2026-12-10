@@ -40,6 +40,8 @@ lines, up to three tags (then "+n"), "Repository linked" with its glyph if a rep
 Within a group the most recently updated project comes first. An empty group is not rendered. With no
 projects at all an empty state offers "New project". Rows are one per line at every width. The IT aspect line with "Change IT aspect" sits in a side panel "IT aspect": a right column from 1280 px and a card stacked below the groups under 1280 px (gate 4 pick a). (S2, S18)
 
+**Reason**: Scenarios dropped: "Projects are one row each" and "IT aspect panel sits beside the groups from 1280": left, top and panel bounding boxes at two widths, layout only (S10).
+
 #### Scenario: Cards are grouped by status
 - **WHEN** Rue opens `/projects` with one project in each of the five states
 - **THEN** sections appear in the order In progress, Active, Backlog, Paused, and below them a collapsed "Implemented (1)" group whose card is shown only after expanding it
@@ -47,7 +49,7 @@ projects at all an empty state offers "New project". Rows are one per line at ev
 
 #### Scenario: Row shows the project summary
 - **WHEN** a project has a description, two tags, a repo URL and three linked todos of which one is done
-- **THEN** its row shows the name, the description in at most two lines, both tags, "Repository linked" and "2 open"
+- **THEN** its row shows the name, the description, both tags, "Repository linked" and "2 open"
 - **proof:** e2e
 
 #### Scenario: Most recently updated project comes first
@@ -63,16 +65,6 @@ projects at all an empty state offers "New project". Rows are one per line at ev
 #### Scenario: Empty groups are not rendered
 - **WHEN** only active projects exist
 - **THEN** the Active section is shown and no Backlog, Paused or Implemented heading is rendered
-- **proof:** e2e
-
-#### Scenario: Projects are one row each
-- **WHEN** `/projects` with three projects in one group is opened at 375 px and at 1600 px
-- **THEN** at both widths every project row's left edge lines up and no two rows share a top edge
-- **proof:** e2e
-
-#### Scenario: IT aspect panel sits beside the groups from 1280
-- **WHEN** `/projects` with four projects in one group is opened at 1600 px and at 375 px
-- **THEN** at 1600 px the "IT aspect" panel's left edge is right of the group card's right edge, and at 375 px the panel starts below the last group
 - **proof:** e2e
 
 ### Requirement: Create a project
@@ -113,12 +105,12 @@ tags, created, updated) sits in a "Details" panel with "Edit details": a right c
 
 #### Scenario: Details sit beside the main column at 1280
 - **WHEN** a project with repo and tags is opened at 1280 px and at 1600 px
-- **THEN** repo, tags, created and updated are shown inside the "Details" panel, whose left edge is right of the main column's right edge
+- **THEN** repo, tags, created and updated are shown inside the "Details" panel
 - **proof:** e2e
 
 #### Scenario: Details are a closed disclosure below 1280
 - **WHEN** the same project is opened at 1100 px and at 375 px and Rue expands "Details"
-- **THEN** before expanding, a "Details" button with `aria-expanded="false"` sits above the notes and no rail toggle exists; after expanding, repo and tags are shown (and at 1100 px created and updated, which 375 px leaves out) without horizontal scroll
+- **THEN** before expanding, a "Details" button with `aria-expanded="false"` exists and no rail toggle exists; after expanding, repo and tags are shown (and at 1100 px created and updated, which 375 px leaves out)
 - **proof:** e2e
 
 #### Scenario: Unknown project id shows 404
@@ -275,42 +267,41 @@ field). (S13)
 ### Requirement: Project screens use the family motion
 Projects screens SHALL use the route cross-fade from the motion spec for opening a project, and, as signed at gate 5, expanding a collapsed group (Implemented, a project's Done group, the Details disclosure) SHALL grow open in about 220 ms with its content fading in, on the fingerprint motion tokens; under `prefers-reduced-motion: reduce` only the opacity changes. Collapsed content is inert. (S15, S24)
 
-#### Scenario: Opening a project cross-fades and groups expand softly
-- **WHEN** with motion allowed Rue clicks a project row and then, back on the overview, expands the Implemented group; then with `prefers-reduced-motion: reduce` collapses and expands it again
-- **THEN** `document.startViewTransition` was called once for the navigation, the expand runs an animation or transition that has finished within 300 ms, and under reduced motion the expand changes only opacity (no running animation changes size, `transform`, `translate` or `scale`)
-- **proof:** e2e
+**Reason**: Scenario dropped: "Opening a project cross-fades and groups expand softly": the cross-fade is proven by "Route changes and view switches use a view transition"; the expand became "Cards are grouped by status", which checks `aria-expanded`, the revealed cards and, under reduced motion, that the panel transitions opacity only. The 220 ms grow is a duration read and no longer asserted (S10).
+
+#### Scenario: Implemented group expands
+- **WHEN** Rue expands the Implemented group on the projects overview
+- **THEN** its toggle reads `aria-expanded` true after and its projects are listed; the route cross-fade is proven by "Route changes and view switches use a view transition" in the motion spec
+- **proof:** e2e ("Scenario: Cards are grouped by status")
 
 ### Requirement: Projects screen on the fingerprint
 `/projects` SHALL render on the fingerprint with projects grouped by status (In progress, Active, Backlog, Paused, then a collapsed Implemented group) and the capture form. With no projects it SHALL show the empty-state heading "No projects yet" and "A project starts in the backlog." with "New project". Before the IT aspect is chosen, only the one-time IT aspect prompt is shown; changing it later keeps its confirmation. "New project" in the page head is a secondary (glass) pill (gate 5, Q3); the IT aspect line sits in the "IT aspect" panel, a right column from 1280 px and a card stacked below the groups under 1280 px (gate 4 pick a). Rows as in "Projects overview". (S18)
 
+**Reason**: Scenario dropped: "Project title hyphenation does not leak to other screens": it read the computed `hyphens` of the Today heading, a CSS value (S10).
+
 #### Scenario: Projects are grouped by status
 - **WHEN** one in-progress, two active and one implemented project exist and `/projects` is opened
 - **THEN** the groups In progress (1) and Active (2) are listed in that order and Implemented (1) is collapsed with `aria-expanded="false"`
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Cards are grouped by status")
 
 #### Scenario: No projects shows the capture prompt
 - **WHEN** the IT aspect is set and no project exists
 - **THEN** the page reads "No projects yet" and "A project starts in the backlog.", and "New project" opens the capture form
-- **proof:** e2e
+- **proof:** e2e ("Scenario: No projects shows an empty state", "Scenario: New project lands in Backlog")
 
 #### Scenario: IT aspect prompt before the first use
 - **WHEN** no IT aspect is set and `/projects` is opened
 - **THEN** only the prompt "Which aspect holds your IT todos?" with "Use <aspect> for projects" is shown, and after choosing an aspect the overview appears
-- **proof:** e2e
+- **proof:** e2e ("Scenario: First run prompts for the IT aspect")
 
 #### Scenario: Changing the IT aspect asks first
 - **WHEN** a todo is linked to a project and Rue changes the IT aspect to another aspect
 - **THEN** the confirmation "Change the IT aspect?" with "Change aspect" appears before anything changes
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Changing the IT aspect removes links after confirmation")
 
 #### Scenario: Projects kicker names the section, not the chosen aspect
 - **WHEN** Rue opens `/projects` with the IT aspect set to an aspect named "Work"
 - **THEN** the kicker above the heading reads "Life" then "IT"
-- **proof:** e2e
-
-#### Scenario: Project title hyphenation does not leak to other screens
-- **WHEN** Rue opens `/projects` and then follows the Today link
-- **THEN** the Today heading does not use automatic hyphenation
 - **proof:** e2e
 
 ### Requirement: Project page on the fingerprint
@@ -319,17 +310,17 @@ Projects screens SHALL use the route cross-fade from the motion spec for opening
 #### Scenario: Project page shows details and linked todos
 - **WHEN** a project with a repo, two tags, notes and one open, one planned and one done linked todo is opened
 - **THEN** status, description, repo, tags and rendered notes are shown, and Open, Planned and Done each list their todo with Done collapsed
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Card opens the project detail", "Scenario: Done group starts collapsed")
 
 #### Scenario: Project without linked todos
 - **WHEN** a project without linked todos is opened
 - **THEN** it reads "No linked todos yet. Choose the IT aspect on a todo, then pick this project in the Project field."
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Project without linked todos explains linking")
 
 #### Scenario: Long notes stay whole on the project page
-- **WHEN** a project's notes hold 4,000 characters with an unbroken 80-character URL and the page is opened at 375 px
-- **THEN** the full notes are rendered and the page does not scroll horizontally
-- **proof:** e2e
+- **WHEN** a project's notes hold 200 paragraphs and the page is opened at 375 px
+- **THEN** the notes start collapsed with "Show more", and after expanding them the last paragraph is reachable
+- **proof:** e2e ("Scenario: Long notes are not truncated")
 
 #### Scenario: Unknown project shows Project not found
 - **WHEN** `/projects/99999` is opened

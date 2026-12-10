@@ -53,6 +53,8 @@ The top bar menu and the More hub SHALL link the "Proton sync" page (`/sync`) af
 ### Requirement: Desktop top bar
 From 768 px the app SHALL show one fingerprint top bar (landmark `navigation` named "Main") with Today, Sprint, Backlog and Calendar as links, a menu button "More" whose menu holds Aspects with one link per aspect (colour and icon), Projects, Uni, Recurring and Proton sync, and a "New todo" button. Each list link with a count SHALL show it (Today the overdue-aware count, Sprint open sprint todos, Backlog backlog size, and in the menu Projects active projects, Uni open class todos, Recurring rules, each aspect its backlog count); a count of 0 SHALL be hidden and a count of 100 or more SHALL read "99+". The current route SHALL be marked with `aria-current="page"` (Today only on `/`, Sprint also on plan and review, Calendar also with `?month=`, Projects also on a project page, Uni also on a class page, an aspect page marks its own aspect link, `/sync` marks only the sync entry); when the current route sits in the menu, the "More" button SHALL be marked as well. The bar SHALL fit on one line at exactly 768 px. (S2)
 
+**Reason**: Scenario dropped: "Top bar fits at 768 px": a shared top edge and `scrollWidth`, geometry cut by S10; its 99+ text is in "Counts of 100 or more read 99+" and sideways scroll in the layout smoke.
+
 #### Scenario: Top bar shows the lists, the menu and New todo
 - **WHEN** `/backlog` is opened at 1280 px with two aspects
 - **THEN** navigation "Main" holds links Today, Sprint, Backlog and Calendar in that order, a "More" button and a "New todo" button, and opening "More" shows Aspects, a link per aspect, Projects, Uni, Recurring and Proton sync
@@ -69,22 +71,19 @@ From 768 px the app SHALL show one fingerprint top bar (landmark `navigation` na
 - **proof:** e2e
 
 #### Scenario: Counts of 100 or more read 99+
-- **WHEN** the backlog holds 120 todos and `/` is opened at 1280 px
-- **THEN** the Backlog link shows "99+" and its accessible name still contains "Backlog"
+- **WHEN** 120 overdue backlog todos and 120 sprint todos exist and `/` is opened at 1280 px
+- **THEN** the Today, Sprint and Backlog links each show "99+" and the Backlog link's accessible name still contains "Backlog"
 - **proof:** e2e
 
 #### Scenario: Long aspect names truncate with the full name available
 - **WHEN** an aspect named with 80 characters exists and the "More" menu is opened at 1280 px
-- **THEN** its link stays inside the menu width (scrollWidth <= clientWidth of the menu) and its accessible name and its `title` carry the full name
-- **proof:** e2e
-
-#### Scenario: Top bar fits at 768 px
-- **WHEN** `/` is opened at exactly 768 px with every count at "99+"
-- **THEN** all top-bar items share one top edge (±1 px) and the bar does not scroll horizontally (scrollWidth <= clientWidth)
+- **THEN** its accessible name and its `title` carry the full name
 - **proof:** e2e
 
 ### Requirement: Phone pill bar
 Below 768 px the app SHALL show a pill bar (landmark `navigation` named "Main") with Today, Sprint, Backlog, Calendar and More, plus a separate round button "+" (accessible name "New todo"). The current tab SHALL carry `aria-current="page"` (More on `/menu` and on every route reached only through it). The bar SHALL fit at 320 px, respect the safe-area insets, never cover page content (the last element of every page can be scrolled fully above it), and SHALL be hidden and `inert` while a text field has focus. More SHALL carry the "Needs attention" marker while sync attention holds. (S3)
+
+**Reason**: Scenarios dropped: "Pill bar fits at 320 px" and "Content never sits under the pill bar": bounding boxes, the 44 px height and a bar-versus-row compare, geometry cut by S10; sideways scroll stays in the layout smoke and the nightly matrix, the 44 px and no-overlap clauses have no replacement (accepted gap, listed in the coverage report).
 
 #### Scenario: Pill bar shows five tabs and the round add button
 - **WHEN** `/` is opened at 375 px
@@ -96,19 +95,9 @@ Below 768 px the app SHALL show a pill bar (landmark `navigation` named "Main") 
 - **THEN** Sprint, Calendar, More and More carry `aria-current="page"` respectively
 - **proof:** e2e
 
-#### Scenario: Pill bar fits at 320 px
-- **WHEN** `/` is opened at 320 px
-- **THEN** the five tabs and the "+" are fully inside the viewport, each is at least 44 × 44 px, and the page does not scroll horizontally
-- **proof:** e2e
-
 #### Scenario: Pill bar hides while a text field has focus
 - **WHEN** at 375 px the backlog filter or a todo title field receives focus, and then loses it
 - **THEN** while focused the bar and the "+" are not visible and are `inert`; after blur both are visible again
-- **proof:** e2e
-
-#### Scenario: Content never sits under the pill bar
-- **WHEN** `/backlog` with 60 todos is scrolled to the end at 375 px
-- **THEN** the last todo row's bottom edge is above the pill bar's top edge
 - **proof:** e2e
 
 #### Scenario: Pill bar respects the safe area
@@ -126,7 +115,7 @@ Below 768 px the app SHALL show a pill bar (landmark `navigation` named "Main") 
 
 #### Scenario: Many aspects scroll in the More hub
 - **WHEN** 25 aspects exist and `/menu` is opened at 375 px
-- **THEN** the hub scrolls vertically, every aspect row can be reached above the pill bar, and the page does not scroll horizontally
+- **THEN** the hub lists all 26 rows and the last aspect row can be scrolled into view
 - **proof:** e2e
 
 #### Scenario: Sync Off shows no marker in the hub
@@ -136,7 +125,7 @@ Below 768 px the app SHALL show a pill bar (landmark `navigation` named "Main") 
 
 #### Scenario: Wide screen keeps /menu
 - **WHEN** `/menu` is opened at 1280 px width
-- **THEN** the More hub is shown in two columns and the URL stays `/menu`
+- **THEN** the More hub is shown and the URL stays `/menu`
 - **proof:** e2e
 
 #### Scenario: Phone keeps /menu
@@ -204,9 +193,9 @@ While the sync state is "Re-login needed" or "Error", the Proton sync entry in t
 Every screen and overlay SHALL fit 320 px and 390 px wide viewports without horizontal page scroll. (S24)
 
 #### Scenario: Every screen fits 320 and 390 px without horizontal scroll
-- **WHEN** Today, Sprint (all three views), plan, review, backlog, calendar, recurring, aspects, an aspect page, welcome, projects, a project page, uni, a class page, sync and `/menu` are opened at 320 px and at 390 px with the worst-case seed
-- **THEN** none scrolls horizontally (document scrollWidth <= clientWidth), and a screenshot of each is written to `test-results/shots/`
-- **proof:** e2e
+- **WHEN** Today, Sprint (all three views), review, backlog, calendar, recurring, aspects, an aspect page, projects, a project page, uni, a class page, sync and `/menu` are opened with the worst-case seed in the `phone` project (390 px), and in the nightly matrix at 320, 390, 768, 1280 and 1920 px
+- **THEN** none scrolls horizontally (document scrollWidth <= clientWidth) and nothing sits past the right edge
+- **proof:** e2e ("Scenario: Core pages do not scroll sideways" in the `phone` project; "Scenario: No horizontal page scroll from 320 to 1920" in the nightly tier)
 
 ### Requirement: First-run Welcome hides the bars
 While no aspect exists, `/welcome` SHALL show neither the top bar nor the pill bar nor the round "+" (gate 4 pick "Bars ausblenden"); the page is the only way forward. Once an aspect exists, revisiting `/welcome` shows the bars as on every other screen. (S2, S3, S9)

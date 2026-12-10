@@ -1,0 +1,9 @@
+Scenario: Create and list a recurring rule
+Scenario: Rule with a time slot
+Scenario: Recurring instances appear in the week view
+Scenario: Start sprint shows a carried recurring todo once
+Scenario: Rule with a class generates linked instances
+Scenario: Rule class fields appear only for the Uni aspect
+Scenario: No rules shows the empty copy
+Scenario: Long checklist template stays usable
+Scenario: Editing a rule of an archived class keeps its class

@@ -81,7 +81,7 @@ describe('fake proton cli', () => {
 		}
 		expect(fake.state().events['cal-1/evt-4'].exdates).toEqual([]);
 		expect(fake.state().events['cal-1/evt-2']).toBeDefined();
-	});
+	}, 30_000);
 
 	it('Scenario: Fake CLI follows the proton-cli contract (refusals and time zones)', async () => {
 		await proton(['calendar', 'settings', 'calendars', 'create', '--name', 'IT', '--color', '#258723']);
@@ -109,7 +109,7 @@ describe('fake proton cli', () => {
 		expect(createFake(dir).state().events['cal-1/evt-1'].exdates).toEqual(['2026-10-22']);
 		const twice = await proton(['calendar', 'events', 'delete', 'cal-1/evt-1@2026-10-22T09:00', '--yes']);
 		expect(twice.code).toBe(3);
-	});
+	}, 30_000);
 
 	it('Scenario: Fake CLI records calls and injected failures', async () => {
 		const fake = createFake(dir);

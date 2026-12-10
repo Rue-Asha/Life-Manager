@@ -1,0 +1,30 @@
+Scenario: Current route is marked in the top bar
+Scenario: More hub lists the secondary destinations
+Scenario: Wide screen keeps /menu
+Scenario: Phone keeps /menu
+Scenario: Touch-only device completes the sprint ritual
+Scenario: Projects entry counts active projects
+Scenario: Zero active projects shows no count
+Scenario: Uni entry counts open class todos in active semesters
+Scenario: Zero open class todos shows no count
+Scenario: Plus on the phone adds a backlog todo
+Scenario: Escape and backdrop close the quick add without a todo
+Scenario: Sync link in the top bar menu and the More hub
+Scenario: Sync link warns on re-login needed or error
+Scenario: Top bar shows the lists, the menu and New todo
+Scenario: Zero counts are hidden in the top bar
+Scenario: Counts of 100 or more read 99+
+Scenario: Long aspect names truncate with the full name available
+Scenario: Pill bar shows five tabs and the round add button
+Scenario: Active tab is marked on the phone
+Scenario: Pill bar hides while a text field has focus
+Scenario: Many aspects scroll in the More hub
+Scenario: Sync Off shows no marker in the hub
+Scenario: New todo on desktop states the destination live
+Scenario: Quick add on an aspect page pre-fills the aspect
+Scenario: Quick add on the sprint pre-sets the sprint destination
+Scenario: No running sprint offers only the backlog
+Scenario: Review required disables the sprint destination
+Scenario: Missing title shows an inline alert
+Scenario: Marker shows in both bars on attention states
+Scenario: First-run Welcome shows no bars

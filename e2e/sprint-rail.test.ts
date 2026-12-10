@@ -1,11 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
-import { MOVE_MS, flipOpts } from '../src/lib/motion';
-import { aspectGroup, expect, test, reset, seed, setClock, todoRow, todoRows, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { aspectGroup, posture, reset, seed, setClock, todoRow, todoRows, type SeedInput } from './helpers';
 import {
 	backlogRail as rail,
-	boardColumn,
 	contextRail,
-	manageButton,
 	railGroup,
 	railTab,
 	sprintList,
@@ -17,8 +14,6 @@ import { statusOf } from './row-locators';
 const NOW = '2026-10-07T10:00:00Z';
 const SUNDAY = '2026-10-11T10:00:00Z';
 const WEEK = '2026-10-05';
-
-test.use({ viewport: { width: 1280, height: 800 } });
 
 test.beforeEach(async ({ request }) => {
 	await reset(request);
@@ -35,10 +30,6 @@ const ASPECTS: SeedInput['aspects'] = [
 ];
 
 const row = todoRow;
-
-// The aspect's colour as the sprint group's icon tile and the rail group's dot show it.
-const tileColor = (scope: Locator) => scope.locator('.nav-tile').evaluate((el) => getComputedStyle(el).backgroundColor);
-const dotColor = (scope: Locator) => scope.locator('.hs-asp').evaluate((el) => getComputedStyle(el).backgroundColor);
 
 async function seedRunning(request: Parameters<typeof seed>[0], todos: SeedInput['todos']) {
 	return seed(request, { aspects: ASPECTS, sprint: { state: 'active', weekStart: WEEK }, todos });
@@ -66,10 +57,7 @@ test('Scenario: Sprint tab shows the backlog rail grouped by aspect', async ({ p
 
 	const sprintGroups = sprintList(page).getByRole('region');
 	await expect(sprintGroups).toHaveCount(2);
-	for (const [i, { name }] of ASPECTS!.entries()) {
-		await expect(sprintGroups.nth(i)).toHaveAccessibleName(new RegExp(`^${name}\\b`));
-		expect(await dotColor(railGroup(page, name))).toBe(await tileColor(aspectGroup(sprintList(page), name)));
-	}
+	for (const [i, { name }] of ASPECTS!.entries()) await expect(sprintGroups.nth(i)).toHaveAccessibleName(new RegExp(`^${name}\\b`));
 });
 
 test('Scenario: Rail is shown on the sprint\'s Sunday', async ({ page, request }) => {
@@ -82,9 +70,8 @@ test('Scenario: Rail is shown on the sprint\'s Sunday', async ({ page, request }
 
 	const prompt = sprintPrompt(page);
 	await expect(prompt.getByRole('link', { name: 'Review it', exact: true })).toBeVisible();
-	const promptBox = (await prompt.boundingBox())!;
-	const listBox = (await sprintList(page).boundingBox())!;
-	expect(promptBox.y + promptBox.height).toBeLessThanOrEqual(listBox.y);
+	const above = await prompt.evaluate((el, list) => !!(el.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING), await sprintList(page).elementHandle());
+	expect(above).toBe(true);
 	await expect(row(rail(page), 'Book a physio appointment')).toBeVisible();
 });
 
@@ -120,29 +107,6 @@ test('Scenario: No rail while the review is required', async ({ page, request })
 	await expect(rail(page)).toHaveCount(0);
 	await expect(contextRail(page)).toHaveCount(0);
 	await expect(todoRows(page)).toHaveCount(0);
-});
-
-test('Scenario: Sprint at 1280 shows a context rail', async ({ page, request }) => {
-	await seedRunning(request, [{ title: 'Morning run', inSprint: true }, { title: 'Book a physio appointment' }]);
-
-	// By aspect and Board keep the rail docked at the right of the content, with no fold control and no Manage.
-	for (const width of [1280, 1600]) {
-		await page.setViewportSize({ width, height: 800 });
-		for (const view of ['aspect', 'board']) {
-			await page.goto(`/sprint?view=${view}`);
-			await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
-			const context = contextRail(page);
-			await expect(context).toBeVisible();
-			await expect(context).toHaveCSS('position', 'sticky');
-			await expect(railTab(page)).toHaveCount(0);
-			await expect(manageButton(page)).toBeHidden();
-			const rail = (await context.boundingBox())!;
-			const content = (await (view === 'aspect' ? sprintList(page) : boardColumn(page, 'done')).boundingBox())!;
-			expect(content.x + content.width, `${view} overlaps the rail at ${width}`).toBeLessThanOrEqual(rail.x);
-			expect(rail.x - (content.x + content.width), `${view} stops short of the rail at ${width}`).toBeLessThanOrEqual(64);
-			expect(rail.x + rail.width).toBeLessThanOrEqual(width);
-		}
-	}
 });
 
 test('Scenario: Rail title filter narrows the list', async ({ page, request }) => {
@@ -276,17 +240,7 @@ test('Scenario: Group header shows done of total', async ({ page, request }) => 
 	const group = aspectGroup(sprintList(page), 'Health');
 	const header = group.locator('.hs-group-head');
 	await expect(header).toHaveText(/^\s*Health\s*Done\s*1 \/ 3\s*$/);
-	const tile = header.locator('.nav-tile');
-	await expect(tile).toHaveAttribute('data-color', 'sage');
-	const sage = await page.evaluate(() => {
-		const probe = document.createElement('span');
-		probe.style.background = 'var(--aspect-sage)';
-		document.body.append(probe);
-		const value = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return value;
-	});
-	await expect(tile).toHaveCSS('background-color', sage);
+	await expect(header.locator('.nav-tile')).toHaveAttribute('data-color', 'sage');
 	await expect(group.getByRole('progressbar')).toHaveCount(0);
 	await expect(group.locator('progress, meter')).toHaveCount(0);
 });
@@ -330,19 +284,17 @@ test('Scenario: Aspect without backlog todos is omitted from the rail', async ({
 	await expect(railGroup(page, 'Health')).toHaveCount(0);
 });
 
-test('Scenario: Phone Sprint tab shows Manage instead of a rail', async ({ page, request }) => {
+test('Scenario: Phone Sprint tab shows Manage instead of a rail @both', async ({ page, request }) => {
 	await seedRunning(request, [{ title: 'Morning run', inSprint: true }, { title: 'Book a physio appointment' }]);
 
-	for (const width of [375, 1100]) {
-		await page.setViewportSize({ width, height: 812 });
-		await page.goto('/sprint');
+	if (posture(page) === 'desktop') await page.setViewportSize({ width: 1100, height: 812 });
+	await page.goto('/sprint');
 
-		await expect(page.getByRole('button', { name: 'Manage', exact: true })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Manage', exact: true })).toHaveText('Manage');
-		await expect(contextRail(page)).toBeHidden();
-		await expect(railTab(page)).toBeHidden();
-		await expect(rail(page).getByRole('listitem', { name: 'Book a physio appointment', includeHidden: true })).toBeHidden();
-	}
+	await expect(page.getByRole('button', { name: 'Manage', exact: true })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Manage', exact: true })).toHaveText('Manage');
+	await expect(contextRail(page)).toBeHidden();
+	await expect(railTab(page)).toBeHidden();
+	await expect(rail(page).getByRole('listitem', { name: 'Book a physio appointment', includeHidden: true })).toBeHidden();
 });
 
 test('Manage is not offered beside a docked rail', async ({ page, request }) => {
@@ -352,9 +304,7 @@ test('Manage is not offered beside a docked rail', async ({ page, request }) => 
 	await expect(page.getByRole('button', { name: 'Manage', exact: true, includeHidden: true })).toBeHidden();
 });
 
-test.describe('touch phone', () => {
-	test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
+test.describe('touch phone @phone', () => {
 	test('Scenario: Manage sheet adds a todo to the sprint', async ({ page, request }) => {
 		await seedRunning(request, [
 			{ title: 'Morning run', inSprint: true },
@@ -396,68 +346,4 @@ test.describe('touch phone', () => {
 		}
 		await expect(sprintList(page).locator('[draggable="true"]')).toHaveCount(0);
 	});
-});
-
-// Records the most animations that ran at once, from a rAF loop.
-async function watchAnimations(page: Page) {
-	await page.waitForFunction(() => document.getAnimations().length === 0);
-	await page.evaluate(() => {
-		const w = window as unknown as { __motion: { max: number } };
-		w.__motion = { max: 0 };
-		const tick = () => {
-			w.__motion.max = Math.max(w.__motion.max, document.getAnimations().length);
-			requestAnimationFrame(tick);
-		};
-		tick();
-	});
-}
-
-const motion = (page: Page) => page.evaluate(() => (window as unknown as { __motion: { max: number } }).__motion);
-
-test('Scenario: Moving a todo from the rail starts a move animation', async ({ page, request }) => {
-	await seedRunning(request, [
-		{ title: 'Morning run', inSprint: true },
-		{ title: 'Book a physio appointment' },
-		{ title: 'Stretch for ten minutes' }
-	]);
-	await page.goto('/sprint');
-	const count = railGroup(page, 'Health').getByLabel(/ in backlog$/);
-	await expect(count).toHaveText('2');
-
-	// The move is the shared move animation: one duration, no delay, and a 400 ms look is enough for it to have finished. How soon after the click
-	// it starts is the machine's frame rate, not the app's, so it is not measured.
-	expect(flipOpts()).toEqual({ duration: MOVE_MS });
-	expect(MOVE_MS).toBeGreaterThan(0);
-	expect(MOVE_MS).toBeLessThan(400);
-	await page.getByRole('button', { name: 'Add to sprint: Book a physio appointment' }).click();
-	await page.waitForTimeout(400);
-	await expect(row(sprintList(page), 'Book a physio appointment')).toBeVisible({ timeout: 1 });
-	await expect(count).toHaveText('1', { timeout: 1 });
-});
-
-test('Scenario: Reduced motion moves instantly', async ({ page, request }) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await seedRunning(request, [
-		{ title: 'Morning run', inSprint: true },
-		{ title: 'Book a physio appointment' },
-		{ title: 'Stretch for ten minutes' }
-	]);
-	await page.goto('/sprint');
-	await watchAnimations(page);
-
-	await page.getByRole('button', { name: 'Add to sprint: Book a physio appointment' }).click();
-	await expect(row(sprintList(page), 'Book a physio appointment')).toBeVisible();
-	await expect(row(rail(page), 'Book a physio appointment')).toHaveCount(0);
-
-	await page.getByRole('navigation', { name: 'Sprint view' }).getByRole('link', { name: 'Board' }).click();
-	await expect(page).toHaveURL(/view=board$/);
-	const doing = boardColumn(page, 'doing');
-	await row(boardColumn(page, 'todo'), 'Morning run').dragTo(doing, { sourcePosition: { x: 8, y: 8 } });
-	await expect(row(doing, 'Morning run')).toBeVisible();
-	await expect(row(boardColumn(page, 'todo'), 'Book a physio appointment')).toBeVisible();
-
-	await page.waitForTimeout(300);
-	expect((await motion(page)).max).toBe(0);
-	await page.reload();
-	await expect(statusOf(row(boardColumn(page, 'doing'), 'Morning run'), 'Doing')).toBeVisible();
 });

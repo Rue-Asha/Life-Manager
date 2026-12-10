@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test, reset, seed, setClock, todoRow as row, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, todoRow as row, todoRows } from './helpers';
 import { sprintList } from './sprint-locators';
 import { statusOf } from './row-locators';
 
@@ -38,8 +39,6 @@ async function expectStarted(page: Page, inSprint: string[], inBacklog: string[]
 }
 
 test.describe('desktop', () => {
-	test.use({ viewport: { width: 1280, height: 800 } });
-
 	test('Scenario: First run can plan immediately', async ({ page, request }) => {
 		await seed(request, {
 			aspects: [...ASPECTS],
@@ -99,8 +98,6 @@ test.describe('desktop', () => {
 });
 
 test.describe('suggestions', () => {
-	test.use({ viewport: { width: 1280, height: 800 } });
-
 	test('Scenario: Due-this-week todos are suggested pre-marked', async ({ page, request }) => {
 		await seed(request, {
 			aspects: [...ASPECTS],
@@ -161,9 +158,7 @@ test.describe('suggestions', () => {
 	});
 });
 
-test.describe('touch phone', () => {
-	test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
+test.describe('touch phone @phone', () => {
 	test('Scenario: Pull todos with the picker on touch', async ({ page, request }) => {
 		await seed(request, {
 			aspects: [...ASPECTS],

@@ -1,14 +1,14 @@
-import { expect, test, reset, seed, setClock, aspectGroup, todoRow, todoRows, todoTitles } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, aspectGroup, stays, todoRow, todoRows, todoTitles } from './helpers';
 import { sprintList } from './sprint-locators';
 import { statusOf } from './row-locators';
 
 // Wednesday 7 October 2026 in Berlin; its sprint week starts Monday 5 October.
 const NOW = '2026-10-07T10:00:00Z';
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, NOW);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
@@ -65,6 +65,7 @@ test('Scenario: Filter the backlog to one aspect', async ({ page, request }) => 
 	await expect(aspectGroup(page, 'Uni')).toBeVisible();
 	await expect(aspectGroup(page, 'Health')).toHaveCount(0);
 	await expect(filter.getByRole('link', { name: 'Uni' })).toHaveAttribute('aria-current', 'true');
+	await expect(filter.getByRole('link', { name: 'All' })).not.toHaveAttribute('aria-current', 'true');
 
 	await filter.getByRole('link', { name: 'All' }).click();
 	await expect(aspectGroup(page, 'Health')).toBeVisible();
@@ -193,9 +194,8 @@ test('Scenario: Planned todos are listed in the Planned section', async ({ page,
 
 	const health = aspectGroup(page, 'Health');
 	await expect.poll(() => todoTitles(health)).toEqual(['Clean the fridge']);
-	const before = await planned.boundingBox();
-	const after = await health.boundingBox();
-	expect(before!.y).toBeLessThan(after!.y);
+	// The Planned section comes before the aspect groups.
+	await expect.poll(() => todoTitles(page.getByRole('main'))).toEqual(['Call grandma', 'Tax return', 'Dentist', 'Clean the fridge']);
 });
 
 test('Scenario: No Planned section without planned todos', async ({ page, request }) => {
@@ -203,4 +203,31 @@ test('Scenario: No Planned section without planned todos', async ({ page, reques
 	await page.goto('/backlog');
 	await expect(todoRows(page)).toHaveCount(1);
 	await expect(page.getByRole('region', { name: /^Planned\b/ })).toHaveCount(0);
+});
+
+// A click that lands on the lower edge of a group toggle or of a row belongs to that toggle or row, never to the title of the row under it.
+test('Scenario: A row title only takes clicks inside its own row @both', async ({ page, request }) => {
+	await seed(request, { aspects: [...ASPECTS], todos: [{ title: 'First', aspect: 0 }, { title: 'Second', aspect: 0 }] });
+	await page.goto('/backlog');
+
+	const group = aspectGroup(page, 'Health');
+	const toggle = group.getByRole('button', { name: /^Health/ });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	await toggle.scrollIntoViewIfNeeded();
+	const box = (await toggle.boundingBox())!;
+	await page.mouse.click(box.x + 20, box.y + box.height - 4);
+	await expect(page.getByRole('dialog', { name: 'Edit todo' })).toHaveCount(0);
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+	const second = todoRows(group).nth(1);
+	const title = second.getByRole('button', { name: await second.getAttribute('aria-label'), exact: true });
+	await title.scrollIntoViewIfNeeded();
+	const [row, text] = [(await second.boundingBox())!, (await title.boundingBox())!];
+	await page.mouse.click(text.x + 8, row.y - 3);
+	const editor = page.getByRole('dialog', { name: 'Edit todo' });
+	await stays(async () => {
+		if (await editor.count()) expect(await editor.getByLabel('Title').inputValue()).not.toBe(await second.getAttribute('aria-label'));
+	}, 400);
 });

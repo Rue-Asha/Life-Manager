@@ -1,0 +1,15 @@
+track: feature
+triage: 'feature — rollout of the Creative-Archive ci-test-overhaul pilot (PR #17)
+  to this repo, one of four parallel repo changes with the same scope.md. Appetite:
+  1–2 weeks total.'
+base: main
+gate0: 2026-12-09
+gate1: '2026-12-09'
+gate2: '2026-12-10'
+learnings:
+- Parallel planners across repos share the session scratchpad; brief each with its
+  own scratch subdir (a Notes planner map script got overwritten).
+- graphify query writes graphify-out/cache (last_query_stamp / untracked cache); planners
+  and explorers must restore or leave it for the last unit's graphify update, never
+  commit it.
+- 'Planner: do not hardcode a PORT or a machine-wide proof flock in tasks.md text. Write the port from the brief, and let the orchestrator decide at brief time whether the flock applies. (weil: builders in parallel across repos used their brief port range instead of the tasks.md ports, and Arcade U6 lost about 25 min queued on the flock while a Cooking-Hub U2 script held it)'

@@ -3,10 +3,13 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { expect, test, reset, seed, setClock } from './helpers';
+import { waitForHealthy, workerPort } from '../scripts/e2e-server';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock } from './helpers';
 
-const runtimePort = Number(process.env.PORT ?? 4173) + 1000;
-const runtimeUrl = `http://localhost:${runtimePort}`;
+// Each worker's own runtime servers sit 1000 above its fixture server, so two workers never share one.
+const runtimePort = () => workerPort(Number(process.env.PORT ?? 4173), test.info().workerIndex) + 1000;
+const runtimeUrl = () => `http://localhost:${runtimePort()}`;
 
 interface Server {
 	proc: ChildProcess;
@@ -16,7 +19,7 @@ interface Server {
 function startBuild(databasePath: string): Server {
 	const env = {
 		...process.env,
-		PORT: String(runtimePort),
+		PORT: String(runtimePort()),
 		DATABASE_PATH: databasePath,
 		PROTOCOL_HEADER: 'x-forwarded-proto'
 	};
@@ -29,12 +32,12 @@ function startBuild(databasePath: string): Server {
 async function waitUntilHealthy(server: Server): Promise<void> {
 	let exited = false;
 	server.exited.then(() => (exited = true));
-	for (let i = 0; i < 100 && !exited; i++) {
-		const ok = await fetch(`${runtimeUrl}/healthz`).then((r) => r.ok, () => false);
-		if (ok) return;
-		await new Promise((r) => setTimeout(r, 100));
-	}
-	throw new Error(exited ? 'node build exited' : 'node build did not become healthy');
+	await waitForHealthy(`${runtimeUrl()}/healthz`, {
+		timeoutMs: 10_000,
+		intervalMs: 100,
+		output: () => (exited ? 'node build exited' : 'node build did not become healthy'),
+		exited: () => exited
+	});
 }
 
 async function stop(server: Server): Promise<void> {
@@ -44,10 +47,10 @@ async function stop(server: Server): Promise<void> {
 
 // What the browser sends through nginx: the form's own origin, and the proxy's protocol header.
 function createAspect(name: string, proto: string | null = 'http'): Promise<Response> {
-	return fetch(`${runtimeUrl}/aspects?/create`, {
+	return fetch(`${runtimeUrl()}/aspects?/create`, {
 		method: 'POST',
 		headers: {
-			origin: runtimeUrl,
+			origin: runtimeUrl(),
 			'x-sveltekit-action': 'true',
 			...(proto ? { 'x-forwarded-proto': proto } : {})
 		},
@@ -96,7 +99,7 @@ test('Scenario: Port and database path come from the environment', async () => {
 	const server = startBuild(databasePath);
 	try {
 		await waitUntilHealthy(server);
-		expect((await fetch(`${runtimeUrl}/healthz`)).status).toBe(200);
+		expect((await fetch(`${runtimeUrl()}/healthz`)).status).toBe(200);
 		expect(existsSync(databasePath)).toBe(true);
 	} finally {
 		await stop(server);
@@ -120,12 +123,13 @@ test('Scenario: Migration failure exits non-zero', async () => {
 	db.exec('CREATE TABLE aspects (legacy TEXT)');
 	db.close();
 	const server = startBuild(databasePath);
-	const code = await Promise.race([
-		server.exited,
-		new Promise<'running'>((r) => setTimeout(() => r('running'), 10_000))
-	]);
-	if (code === 'running') await stop(server);
-	expect(code).not.toBe('running');
+	let code: number | null | undefined;
+	server.exited.then((c) => (code = c));
+	try {
+		await expect.poll(() => code, { message: 'node build exits', timeout: 10_000 }).not.toBeUndefined();
+	} finally {
+		if (code === undefined) await stop(server);
+	}
 	expect(code).not.toBe(0);
 });
 
@@ -134,7 +138,7 @@ test('test hooks answer 404 without LM_TEST', async () => {
 	try {
 		await waitUntilHealthy(server);
 		for (const hook of ['reset', 'clock', 'seed']) {
-			const response = await fetch(`${runtimeUrl}/__test/${hook}`, {
+			const response = await fetch(`${runtimeUrl()}/__test/${hook}`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: '{}'
@@ -161,7 +165,7 @@ test('Scenario: Data survives a restart', async ({ page }) => {
 	server = startBuild(databasePath);
 	try {
 		await waitUntilHealthy(server);
-		await page.goto(`${runtimeUrl}/aspects`);
+		await page.goto(`${runtimeUrl()}/aspects`);
 		await expect(page).toHaveURL(/\/aspects$/);
 		await expect(page.getByRole('main')).toContainText('Health');
 	} finally {

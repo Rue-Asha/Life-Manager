@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { dayColumn, expect, openNav, openNewTodo, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { dayColumn, openNav, openNewTodo, reset, seed, setClock, todoRow, todoRows } from './helpers';
 import { backlogRail, boardColumn, contextRail, railHide, railTab, sprintList, sprintPrompt, weekGrid } from './sprint-locators';
 import { chooseDay, chooseStatus, statusOf } from './row-locators';
 
@@ -7,16 +8,12 @@ import { chooseDay, chooseStatus, statusOf } from './row-locators';
 const MONDAY = '2026-10-05T07:00:00Z';
 const SUNDAY = '2026-10-11T16:00:00Z';
 
-test.use({ viewport: { width: 1280, height: 800 } });
-
 test.afterAll(async ({ request }) => {
 	await setClock(request, null);
 });
 
 const row = todoRow;
 const day = (page: Page, key: string) => dayColumn(page, key === 'unscheduled' ? null : key);
-const shot = (page: Page, name: string) =>
-	page.screenshot({ path: `test-results/shots/journey-${name}-1280.png`, fullPage: true });
 
 async function quickAdd(page: Page, title: string, aspect: string, due?: string) {
 	const form = await openNewTodo(page);
@@ -34,7 +31,7 @@ async function switchView(page: Page, name: string, view: string) {
 	await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition') && document.getAnimations().length === 0);
 }
 
-test('Done-when journey', async ({ page, request }) => {
+test('Done-when journey @smoke', async ({ page, request }) => {
 	// One test for the whole product: about 17 s alone, so the 30 s default is under 2x of headroom on a loaded runner.
 	test.setTimeout(90_000);
 	await reset(request);
@@ -43,7 +40,6 @@ test('Done-when journey', async ({ page, request }) => {
 	// Onboarding
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/welcome$/);
-	await shot(page, 'welcome');
 	await page.getByRole('checkbox', { name: 'Health', exact: true }).check();
 	await page.getByRole('checkbox', { name: 'Uni', exact: true }).check();
 	await page.getByRole('button', { name: 'Continue with 2 aspects' }).click();
@@ -59,7 +55,6 @@ test('Done-when journey', async ({ page, request }) => {
 	await rule.getByRole('checkbox', { name: 'Thursday' }).check();
 	await rule.getByRole('button', { name: 'Add rule' }).click();
 	await expect(page.getByRole('listitem').filter({ hasText: 'Gym' })).toHaveCount(1);
-	await shot(page, 'recurring');
 
 	// Capture
 	await openNav(page, 'Backlog');
@@ -67,7 +62,6 @@ test('Done-when journey', async ({ page, request }) => {
 	await quickAdd(page, 'Book a physio appointment', 'Health');
 	await quickAdd(page, 'Submit lab report', 'Uni', '2026-10-08');
 	await quickAdd(page, 'Clean the fridge', 'Health');
-	await shot(page, 'backlog');
 
 	// Plan
 	await openNav(page, 'Sprint');
@@ -78,7 +72,6 @@ test('Done-when journey', async ({ page, request }) => {
 	await row(page, 'Read chapter 4').dragTo(planned);
 	await row(page, 'Book a physio appointment').dragTo(planned);
 	await expect(todoRows(planned)).toHaveCount(3);
-	await shot(page, 'plan');
 	await page.getByRole('button', { name: 'Start sprint with 3 todos' }).click();
 	await expect(page).toHaveURL(/\/sprint$/);
 	await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
@@ -86,13 +79,11 @@ test('Done-when journey', async ({ page, request }) => {
 	// Work it in all three views
 	await chooseStatus(page, row(page, 'Book a physio appointment'), 'Done');
 	await expect(statusOf(row(page, 'Book a physio appointment'), 'Done')).toBeVisible();
-	await shot(page, 'sprint-aspect');
 
 	await switchView(page, 'Board', 'board');
 	await row(page, 'Read chapter 4').dragTo(boardColumn(page, 'doing'), { sourcePosition: { x: 8, y: 8 } });
 	await expect(boardColumn(page, 'doing')).toContainText('Read chapter 4');
 	await expect(boardColumn(page, 'done')).toContainText('Book a physio appointment');
-	await shot(page, 'sprint-board');
 
 	await switchView(page, 'Week', 'week');
 	// Tall enough to see Unscheduled and the days together: a drag that has to scroll mid-press does not start.
@@ -105,13 +96,11 @@ test('Done-when journey', async ({ page, request }) => {
 	await row(page, 'Submit lab report').dragTo(day(page, '2026-10-07'), { sourcePosition: { x: 8, y: 8 } });
 	await expect(day(page, '2026-10-07')).toContainText('Submit lab report');
 	await expect(day(page, '2026-10-08')).not.toContainText('Submit lab report');
-	await shot(page, 'sprint-week');
 
 	await setClock(request, '2026-10-07T07:00:00Z');
 	await openNav(page, 'Today');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Today');
 	await expect(row(page, 'Submit lab report')).toBeVisible();
-	await shot(page, 'today');
 
 	// Review on Sunday
 	await setClock(request, SUNDAY);
@@ -121,7 +110,6 @@ test('Done-when journey', async ({ page, request }) => {
 	await expect(page.getByRole('group', { name: 'Done todos' })).toContainText('Done 1');
 	await page.getByRole('radiogroup', { name: 'Submit lab report' }).getByRole('radio', { name: 'Back to backlog' }).check();
 	for (const gym of await page.getByRole('radiogroup', { name: 'Gym' }).all()) await gym.getByRole('radio', { name: 'Drop' }).check();
-	await shot(page, 'review');
 	await page.getByRole('button', { name: 'Carry 1, return 1, drop 2 and close' }).click();
 
 	// Plan the next week
@@ -142,7 +130,6 @@ test('Done-when journey', async ({ page, request }) => {
 	await expect(todoRows(weekGrid(page))).toHaveCount(4);
 	await railTab(page).click();
 	await expect(todoRows(backlogRail(page))).toHaveText([/Submit lab report/]);
-	await shot(page, 'next-week');
 });
 
 // Wednesday 7 October 2026: the sprint of 5–11 October is running, with work left in the backlog.
@@ -175,7 +162,7 @@ async function expectAspectPage(page: Page, aspect: number) {
 	await expect(todoRows(page.getByRole('region', { name: /^Backlog\b/ }))).toHaveText([/Draft the cover letter/]);
 }
 
-test('Sprint management journey', async ({ page, request }) => {
+test('Sprint management journey @smoke', async ({ page, request }) => {
 	const { aspects } = await seedManaged(request);
 	const rail = backlogRail(page);
 	const menu = page.getByRole('menu');
@@ -201,19 +188,15 @@ test('Sprint management journey', async ({ page, request }) => {
 	await expect(row(rail, 'Draft the cover letter')).toBeVisible();
 	await railHide(page).click();
 	await expect(contextRail(page)).toBeHidden();
-	await shot(page, 'manage-week');
 
 	// Its aspect page shows both sides of the pipeline
 	await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^More/ }).click();
 	await page.getByRole('menu', { name: 'More' }).getByRole('group', { name: 'Aspects' }).getByRole('menuitem', { name: /^Uni/ }).click();
 	await expectAspectPage(page, aspects[1]);
-	await shot(page, 'manage-aspect');
 });
 
-test.describe('on a touch phone', () => {
-	test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
-	test('Sprint management journey', async ({ page, request }) => {
+test.describe('on a touch phone @phone', () => {
+	test('Sprint management journey @smoke', async ({ page, request }) => {
 		const { aspects } = await seedManaged(request);
 		const sheet = backlogRail(page.getByRole('dialog', { name: 'Backlog' }));
 		const days = page.getByRole('navigation', { name: 'Days' });
@@ -250,6 +233,5 @@ test.describe('on a touch phone', () => {
 		await expect(page).toHaveURL(/\/menu$/);
 		await page.getByRole('main').getByRole('list', { name: 'Aspects' }).getByRole('link', { name: /^Uni/ }).tap();
 		await expectAspectPage(page, aspects[1]);
-		await page.screenshot({ path: 'test-results/shots/journey-manage-aspect-375.png', fullPage: true });
-	});
+		});
 });

@@ -1,0 +1,54 @@
+Scenario: First run prompts for the Uni aspect
+Scenario: Changing the Uni aspect removes links after confirmation
+Scenario: Changing the Uni aspect without links needs no confirmation
+Scenario: Without aspects Uni leads to creating one
+Scenario: Uni overview shows semesters, This week and the grade line
+Scenario: Semesters are listed newest first with archived ones collapsed
+Scenario: Due next and exams are gone from the hub
+Scenario: Side panel holds the notes and the aspect line
+Scenario: No semesters shows an empty state
+Scenario: Semester without classes offers New class
+Scenario: New semester appears among the active ones
+Scenario: Rename a semester
+Scenario: Archiving with open todos asks for confirmation
+Scenario: Cancelling the archive warning changes nothing
+Scenario: Archiving without open todos needs no confirmation
+Scenario: Archived class todo edited via todos is rejected
+Scenario: Deleting a single todo of an archived class is allowed
+Scenario: Deleting a semester asks for confirmation naming counts
+Scenario: Deleting an empty semester uses a plain confirm
+Scenario: Add a class from the semester section
+Scenario: Edit a class on its detail page
+Scenario: Field errors show on the class form
+Scenario: Row shows the class summary
+Scenario: Exam today and past exams
+Scenario: Sparse class row leaves the missing bits out
+Scenario: Class without exam and grade
+Scenario: Class details sit in the Details card at every width
+Scenario: Class notes are edited as Markdown and shown rendered
+Scenario: Class without notes or todos shows placeholders
+Scenario: Class Done group starts collapsed
+Scenario: Class rules are listed with a link to Recurring
+Scenario: Unknown class id shows 404
+Scenario: Archived class has no edit controls
+Scenario: Open class todos have a More actions menu
+Scenario: Uni kicker names the section, not the chosen aspect
+Scenario: Deleting a class asks for confirmation naming the todo count
+Scenario: Quick add on class detail creates a linked todo
+Scenario: Type defaults to OTH
+Scenario: Revised today sets the date
+Scenario: Revised date can be cleared
+Scenario: Grades are shown on the overview
+Scenario: No grades shows a dash
+Scenario: Class card opens the class detail
+Scenario: Class todo moves through the class's groups
+Scenario: Hub shows This week with count and row details
+Scenario: Hub shows an empty line without sprint todos
+Scenario: Seven todos make two pages
+Scenario: Exactly six todos show no pager
+Scenario: Rows show the type by letters, glyph and fill
+Scenario: Overdue rows keep their marking
+Scenario: Class page rows use the same type tags
+Scenario: Open class todos have a More actions menu
+Scenario: Uni kicker names the section, not the chosen aspect
+

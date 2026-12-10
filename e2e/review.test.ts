@@ -1,13 +1,13 @@
-import { dayColumn, expect, test, reset, seed, setClock, todoRow as row, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { dayColumn, reset, seed, setClock, todoRow as row, todoRows } from './helpers';
 
 // Sunday 11 October 2026 in Berlin, the last day of the sprint that started Monday 5 October.
 const NOW = '2026-10-11T16:00:00Z';
 const SPRINT = { state: 'active', weekStart: '2026-10-05' } as const;
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, NOW);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {

@@ -1,0 +1,28 @@
+Scenario: Today shows today's sprint todos and overdue todos
+Scenario: Status toggle on Today
+Scenario: Overdue todos outside the sprint offer the sprint instead of a checkbox
+Scenario: Quick add is shown in every Today state
+Scenario: Quick add on Today adds to the sprint on today
+Scenario: Quick add on Today outside the sprint's days saves a backlog todo due today
+Scenario: Quick add on Today without any sprint saves a backlog todo due today
+Scenario: Quick add on a phone stays inline in every state
+Scenario: Today's quick add states its destination
+Scenario: Planned-today backlog todo shows on Today between sprints
+Scenario: Backlog todos due today are listed only when today is not a sprint day
+Scenario: Due-today backlog todos offer the sprint instead of a checkbox
+Scenario: Today without an active sprint prompts to plan
+Scenario: Today with a pending review prompts to review
+Scenario: Nothing today shows a calm empty state
+Scenario: Sunday after the review prompts to plan next week
+Scenario: Header counts open todos on Today
+Scenario: Header shows sprint progress during a sprint
+Scenario: Header without a sprint shows only the count
+Scenario: Today renders every phase on the fingerprint
+Scenario: Today empty copy per phase
+Scenario: Many aspects and many overdue todos stay readable
+Scenario: Long titles keep their full text on Today
+Scenario: Review required blocks with the review prompt
+Scenario: Ticking done offers undo
+Scenario: Undo returns the todo to To do
+Scenario: Banner shows on attention states
+Scenario: No banner when sync is fine or off

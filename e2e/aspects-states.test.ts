@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { ASPECT_COLORS, ASPECT_ICONS, type AspectColor } from '../src/lib/aspect-style';
-import { expect, test, reset, seed, setClock, openNewTodo, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { posture, reset, seed, setClock, openNewTodo, todoRow, todoRows } from './helpers';
 
 const aspectRow = (page: Page, name: string) => page.getByRole('main').getByRole('listitem', { name, exact: true });
 const rowNames = (page: Page) => page.getByRole('main').getByRole('listitem', { name: /\S/ }).evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
@@ -24,7 +24,10 @@ test.beforeEach(async ({ request }) => {
 const THREE = { aspects: [{ name: 'Health' }, { name: 'Uni' }, { name: 'Job' }] };
 
 test('Scenario: Move up and Move down reorder the aspects', async ({ page, request }) => {
-	await seed(request, THREE);
+	await seed(request, {
+		...THREE,
+		todos: [{ title: 'Book physio', aspect: 0 }, { title: 'Read chapter 4', aspect: 1 }, { title: 'Send invoice', aspect: 2 }]
+	});
 	await page.goto('/aspects');
 	await expect.poll(() => rowNames(page)).toEqual(['Health', 'Uni', 'Job']);
 
@@ -42,6 +45,24 @@ test('Scenario: Move up and Move down reorder the aspects', async ({ page, reque
 	await page.reload();
 	await expect.poll(() => rowNames(page)).toEqual(['Health', 'Job', 'Uni']);
 
+	// Pickers, backlog groups and the rule form follow the stored order.
+	const order = ['Health', 'Job', 'Uni'];
+	await page.goto('/backlog');
+	await expect(page.getByRole('main').getByRole('region').getByRole('heading', { level: 2 })).toHaveText(order.map((name) => new RegExp(`^\\s*${name}\\b`)));
+
+	await todoRow(page, 'Book physio').getByRole('button', { name: 'Book physio', exact: true }).click();
+	const editor = page.getByRole('form', { name: 'Edit todo' });
+	await expect(editor).toBeVisible();
+	await expect(editor.getByLabel('Aspect').getByRole('option')).toHaveText(order);
+	await page.keyboard.press('Escape');
+
+	await page.goto('/recurring');
+	await page.getByRole('button', { name: 'New rule' }).click();
+	const radios = page.getByRole('dialog', { name: 'New rule' }).getByRole('group', { name: 'Aspect' }).getByRole('radio');
+	await expect(radios).toHaveCount(3);
+	expect(await radios.evaluateAll((els) => els.map((el) => (el as HTMLInputElement).labels?.[0]?.textContent?.trim()))).toEqual(order);
+
+	await page.goto('/aspects');
 	await trigger(page, 'Health').focus();
 	await page.keyboard.press('Enter');
 	// Health is first, so the menu opens on its first enabled item.
@@ -88,8 +109,7 @@ test('Scenario: Reorder by drag on desktop', async ({ page, request }) => {
 	await expect.poll(() => rowNames(page)).toEqual(['Job', 'Health', 'Uni']);
 });
 
-test('the drag handle is not drawn on a phone', async ({ page, request }) => {
-	await page.setViewportSize({ width: 375, height: 800 });
+test('the drag handle is not drawn on a phone @phone', async ({ page, request }) => {
 	await seed(request, THREE);
 	await page.goto('/aspects');
 	await expect(aspectRow(page, 'Job').getByTestId('aspect-handle')).toBeHidden();
@@ -103,7 +123,6 @@ test('Scenario: Delete with a move target', async ({ page, request }) => {
 	await page.goto('/aspects');
 
 	const dialog = await openDelete(page, 'Uni');
-	await expect(dialog).toContainText('Uni has 3 todos.');
 	const receiver = dialog.getByLabel('Move them to');
 	await expect(receiver).toHaveValue('');
 
@@ -121,26 +140,11 @@ test('Scenario: Delete with a move target', async ({ page, request }) => {
 	await expect(todoRows(page.getByRole('region', { name: /^Job\b/ }))).toHaveCount(4);
 });
 
-test('the delete count names todos only and the recurring rule gets its own sentence', async ({ page, request }) => {
-	await seed(request, {
-		...THREE,
-		todos: [{ title: 'Read one', aspect: 1 }, { title: 'Read two', aspect: 1 }],
-		rules: [{ title: 'Weekly reading', aspect: 1, weekdays: [1] }]
-	});
-	await page.goto('/aspects');
-
-	const dialog = await openDelete(page, 'Uni');
-	await expect(dialog).toContainText('Uni has 2 todos. Which aspect should they move to? Its 1 recurring rule moves with them.');
-	await expect(dialog.getByRole('button', { name: 'Move 2 and delete' })).toBeVisible();
-	await expect(aspectRow(page, 'Uni')).toContainText('2 todos');
-});
-
 test('Scenario: Delete an empty aspect needs no target', async ({ page, request }) => {
 	await seed(request, THREE);
 	await page.goto('/aspects');
 
 	const dialog = await openDelete(page, 'Uni');
-	await expect(dialog).toContainText('Uni has no todos or recurring rules.');
 	await expect(dialog.getByLabel('Move them to')).toHaveCount(0);
 	await dialog.getByRole('button', { name: 'Delete aspect' }).click();
 
@@ -166,45 +170,6 @@ test('the only aspect with todos has Delete disabled', async ({ page, request })
 	await expect(menu.getByRole('menuitem', { name: 'Move up' })).toBeDisabled();
 	await expect(menu.getByRole('menuitem', { name: 'Move down' })).toBeDisabled();
 	await expect(menu.getByRole('menuitem', { name: 'Delete' })).toBeDisabled();
-});
-
-test('Scenario: Stored aspect colours render without a data change', async ({ page, request }) => {
-	const colors = Object.keys(ASPECT_COLORS) as AspectColor[];
-	await seed(request, { aspects: colors.map((color) => ({ name: ASPECT_COLORS[color].label, color })) });
-	await page.goto('/aspects');
-
-	for (const color of colors) {
-		const expected = await page.evaluate((c) => {
-			const probe = document.createElement('span');
-			probe.style.background = `var(--aspect-${c})`;
-			document.body.append(probe);
-			const value = getComputedStyle(probe).backgroundColor;
-			probe.remove();
-			return value;
-		}, color);
-		expect(expected).not.toBe('rgba(0, 0, 0, 0)');
-		await expect(aspectRow(page, ASPECT_COLORS[color].label).locator('[data-color]')).toHaveCSS('background-color', expected);
-	}
-});
-
-test('the colour and icon pickers draw every colour and icon as a 44 px target', async ({ page, request }) => {
-	await seed(request, { aspects: [{ name: 'Health' }] });
-	await page.setViewportSize({ width: 375, height: 800 });
-	await page.goto('/aspects');
-
-	const colorCount = Object.keys(ASPECT_COLORS).length;
-	const iconCount = Object.keys(ASPECT_ICONS).length;
-	expect(colorCount).toBe(8);
-
-	await page.getByRole('button', { name: 'New aspect' }).click();
-	const sheet = page.getByRole('dialog', { name: 'New aspect' });
-	await expect(sheet.getByRole('radio')).toHaveCount(colorCount + iconCount);
-	for (const radio of await sheet.getByRole('radio').all()) {
-		const box = (await radio.locator('xpath=..').boundingBox())!;
-		expect(box.width).toBeGreaterThanOrEqual(43.5);
-		expect(box.height).toBeGreaterThanOrEqual(43.5);
-	}
-	await expect(sheet.locator('label:has(input[type=radio]) svg path')).toHaveCount(colorCount + iconCount);
 });
 
 // Wednesday 7 October 2026 in Berlin; the active sprint runs Monday 5 to Sunday 11 October.
@@ -237,16 +202,6 @@ test.describe('aspect page', () => {
 		await expect(dialog.getByLabel('Aspect').locator('option:checked')).toHaveText('Health');
 	});
 
-	test('Scenario: Empty aspect page', async ({ page, request }) => {
-		const ids = await seed(request, { aspects: [{ name: 'Health' }, { name: 'Garden' }], todos: [{ title: 'Run' }] });
-		await page.goto(`/aspects/${ids.aspects[1]}`);
-
-		await expect(page.getByRole('heading', { level: 2, name: 'Nothing in Garden yet' })).toBeVisible();
-		await expect(page.getByText('Add a todo to start.', { exact: true })).toBeVisible();
-		await page.getByRole('main').getByRole('button', { name: 'Add a todo' }).click();
-		await expect(page.getByRole('dialog', { name: 'New todo' })).toBeVisible();
-	});
-
 	test('a long list folds per group: ten rows and Show all', async ({ page, request }) => {
 		const ids = await seed(request, {
 			aspects: [{ name: 'Health' }],
@@ -262,24 +217,18 @@ test.describe('aspect page', () => {
 		await expect(todoRows(backlog)).toHaveCount(10);
 	});
 
-	test('the Details card is hidden on phones, stacked above the lists at 768 and a right column from 1280', async ({ page, request }) => {
+	test('the Details card is hidden on phones and shown from 768 @both', async ({ page, request }) => {
 		const ids = await seed(request, { aspects: [{ name: 'Health' }], todos: [{ title: 'Run' }] });
 		const details = page.getByRole('region', { name: 'Details' });
 
-		await page.setViewportSize({ width: 375, height: 800 });
-		await page.goto(`/aspects/${ids.aspects[0]}`);
-		await expect(details).toBeHidden();
+		if (posture(page) === 'phone') {
+			await page.goto(`/aspects/${ids.aspects[0]}`);
+			await expect(details).toBeHidden();
+			return;
+		}
 
 		await page.setViewportSize({ width: 768, height: 900 });
+		await page.goto(`/aspects/${ids.aspects[0]}`);
 		await expect(details).toBeVisible();
-		const main = (await page.getByRole('region', { name: /^Backlog\b/ }).boundingBox())!;
-		const stacked = (await details.boundingBox())!;
-		expect(stacked.y + stacked.height).toBeLessThanOrEqual(main.y + 1);
-		expect(stacked.width).toBeLessThan(main.width / 2);
-
-		await page.setViewportSize({ width: 1280, height: 900 });
-		const side = (await details.boundingBox())!;
-		const left = (await page.getByRole('region', { name: /^Backlog\b/ }).boundingBox())!;
-		expect(side.x).toBeGreaterThanOrEqual(left.x + left.width - 1);
 	});
 });

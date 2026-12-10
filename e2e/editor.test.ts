@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test, reset, seed, setClock, todoRow, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, todoRow, type SeedInput } from './helpers';
 
 const NOW = '2026-10-07T10:00:00Z';
 const WEEK = '2026-10-05';
@@ -39,11 +40,14 @@ const LINKS: SeedInput = {
 };
 
 test('Scenario: Editor shows every field and saves', async ({ page, request }) => {
-	await seed(request, { ...LINKS, todos: [{ title: 'Ship the editor', aspect: 0, inSprint: true }] });
+	const title = `${'Prepare the quarterly planning notes '.repeat(5)}${'x'.repeat(60)}`.slice(0, 200);
+	const notes = `Cover the **sheet** and its footer. ${'A long line of notes without any hurry. '.repeat(90)}${'unbroken'.repeat(8)}`.slice(0, 4000);
+	await seed(request, { ...LINKS, todos: [{ title, aspect: 0, inSprint: true }] });
 	await page.goto('/sprint?view=aspect');
 
-	await open(page, 'Ship the editor');
+	await open(page, title);
 	const f = form(page);
+	await expect(f.getByLabel('Title')).toHaveValue(title);
 	for (const name of ['Title', 'Aspect', 'Priority', 'Due date', 'Status', 'Planned', 'Description', 'Project']) {
 		await expect(f.getByLabel(name, { exact: true })).toBeVisible();
 	}
@@ -55,7 +59,7 @@ test('Scenario: Editor shows every field and saves', async ({ page, request }) =
 	await f.getByLabel('Planned', { exact: true }).fill('2026-10-08');
 	await f.getByLabel('From').fill('18:00');
 	await f.getByLabel('To').fill('19:30');
-	await f.getByLabel('Description').fill('Cover the **sheet** and its footer.');
+	await f.getByLabel('Description').fill(notes);
 	await f.getByLabel('Project').selectOption({ label: 'Life Manager' });
 	await dialog(page).getByLabel('New checklist item').fill('Write the tests');
 	await dialog(page).getByLabel('New checklist item').press('Enter');
@@ -64,15 +68,16 @@ test('Scenario: Editor shows every field and saves', async ({ page, request }) =
 	await expect(dialog(page)).toBeHidden();
 
 	await page.reload();
-	await open(page, 'Ship the editor');
+	await open(page, title);
 	const again = form(page);
+	await expect(again.getByLabel('Title')).toHaveValue(title);
 	await expect(again.getByLabel('Priority')).toHaveValue('2');
 	await expect(again.getByLabel('Due date', { exact: true })).toHaveValue('2026-10-09');
 	await expect(again.getByLabel('Status', { exact: true })).toHaveValue('doing');
 	await expect(again.getByLabel('Planned', { exact: true })).toHaveValue('2026-10-08');
 	await expect(again.getByLabel('From')).toHaveValue('18:00');
 	await expect(again.getByLabel('To')).toHaveValue('19:30');
-	await expect(again.getByLabel('Description')).toHaveValue('Cover the **sheet** and its footer.');
+	await expect(again.getByLabel('Description')).toHaveValue(notes);
 	await expect(again.getByLabel('Project')).not.toHaveValue('');
 	await expect(dialog(page).getByLabel('Checklist item 1')).toHaveValue('Write the tests');
 });
@@ -97,53 +102,6 @@ test('Scenario: Link fields follow the aspect', async ({ page, request }) => {
 	await expect(f.getByLabel('Class')).toBeVisible();
 	await f.getByLabel('Class').selectOption({ label: 'Analysis II' });
 	await expect(f.getByRole('group', { name: 'Type' })).toBeVisible();
-});
-
-test('Scenario: Long title and notes wrap in the editor', async ({ page, request }) => {
-	const title = `${'Prepare the quarterly planning notes '.repeat(5)}${'x'.repeat(60)}`.slice(0, 200);
-	const notes = `${'A long line of notes without any hurry. '.repeat(90)}${'unbroken'.repeat(8)}`.slice(0, 4000);
-	await seed(request, { ...LINKS, todos: [{ title, aspect: 2, notes }] });
-	await page.setViewportSize({ width: 375, height: 812 });
-	await page.goto('/backlog');
-	await todoRow(page, title).getByRole('button', { name: title, exact: true }).click();
-	await expect(dialog(page)).toBeVisible();
-	await page.waitForTimeout(400);
-
-	const f = form(page);
-	await expect(f.getByLabel('Title')).toHaveValue(title);
-	await expect(f.getByLabel('Description')).toHaveValue(notes);
-	const fits = await dialog(page).evaluate((d) => {
-		const box = d.getBoundingClientRect();
-		const fieldsFit = [...d.querySelectorAll('textarea, input, select')].every((el) => el.getBoundingClientRect().right <= box.right + 1);
-		return { fieldsFit, noSideScroll: document.documentElement.scrollWidth <= innerWidth, bodyFits: d.querySelector('.body')!.scrollWidth <= d.querySelector('.body')!.clientWidth + 1 };
-	});
-	expect(fits).toEqual({ fieldsFit: true, noSideScroll: true, bodyFits: true });
-	// The title shows in full as wrapped lines, not one cut line.
-	const wrapped = await f.getByLabel('Title').evaluate((el) => (el as HTMLTextAreaElement).clientHeight >= (el as HTMLTextAreaElement).scrollHeight - 1);
-	expect(wrapped).toBe(true);
-	await expect(dialog(page).getByRole('button', { name: 'Save' })).toBeInViewport();
-	await f.getByLabel('Description').evaluate((el) => (el.scrollTop = el.scrollHeight));
-	await expect(dialog(page).getByRole('button', { name: 'Save' })).toBeInViewport();
-});
-
-test('Scenario: Delete asks first', async ({ page, request }) => {
-	await seed(request, { ...LINKS, todos: [{ title: 'Clean the fridge', aspect: 2 }] });
-	await page.goto('/backlog');
-
-	await open(page, 'Clean the fridge');
-	await dialog(page).getByRole('button', { name: 'Delete todo' }).click();
-	const confirm = page.getByRole('dialog', { name: 'Delete this todo?' });
-	await expect(confirm).toBeVisible();
-	await expect(confirm.getByRole('button', { name: 'Delete todo' })).toBeVisible();
-	await confirm.getByRole('button', { name: 'Cancel' }).click();
-	await expect(confirm).toBeHidden();
-	await page.reload();
-	await expect(todoRow(page, 'Clean the fridge')).toBeVisible();
-
-	await open(page, 'Clean the fridge');
-	await dialog(page).getByRole('button', { name: 'Delete todo' }).click();
-	await confirm.getByRole('button', { name: 'Delete todo' }).click();
-	await expect(todoRow(page, 'Clean the fridge')).toHaveCount(0);
 });
 
 test('Scenario: Archived class todo opens read-only', async ({ page, request }) => {

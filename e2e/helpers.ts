@@ -1,39 +1,61 @@
-import { test as base, type APIRequestContext, type Locator, type Page, type Response } from '@playwright/test';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { createFake } from '../scripts/fake-proton.mjs';
+import { workerPort, workerProtonDir } from '../scripts/e2e-server';
 import { menuNav, POSTURE_SWITCH } from '../src/lib/nav';
 import type { PassOutcome, SyncStatus } from '../src/lib/server/proton/types';
 import type { SeedInput, SeedResult } from '../src/routes/__test/seed/+server';
+import { expect, test } from './fixtures';
 
 export type { SeedInput, SeedResult };
-export { expect } from '@playwright/test';
 
-// Same path as playwright.config.ts passes the server as FAKE_PROTON_DIR.
-export const FAKE_PROTON_DIR = resolve(`.e2e/${Number(process.env.PORT ?? 4173)}-proton`);
 export const FAKE_PROTON_CLI = resolve('scripts/fake-proton.mjs');
 
-// Input that lands on the server-rendered page before hydration is silently lost, so every
-// document load waits until the root layout has mounted.
-function waitForHydration(page: Page): void {
-	for (const name of ['goto', 'reload', 'goBack', 'goForward'] as const) {
-		const navigate = page[name].bind(page) as (...args: unknown[]) => Promise<Response | null>;
-		Object.assign(page, {
-			[name]: async (...args: unknown[]) => {
-				const response = await navigate(...args);
-				if (response?.headers()['content-type']?.startsWith('text/html'))
-					await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-				return response;
-			}
-		});
-	}
+// Pages start with reduced motion, so transitions can't make a test flaky; a motion test turns it back on.
+export const calm = (page: Page): Promise<void> => page.emulateMedia({ reducedMotion: 'reduce' });
+
+// The frame clips its own overflow, so scrollWidth alone cannot see a box wider than the screen. Lists what runs past
+// the right edge; only an ancestor the user can scroll (the backlog's chip strip) excuses a box.
+export async function pastViewport(page: Page): Promise<string[]> {
+	return page.evaluate(() => {
+		const root = document.documentElement;
+		const scrolls = (el: Element) => {
+			for (let node = el.parentElement; node && node !== root; node = node.parentElement)
+				if (['auto', 'scroll'].includes(getComputedStyle(node).overflowX) && node.scrollWidth > node.clientWidth) return true;
+			return false;
+		};
+		return [...document.querySelectorAll('main *, header *, nav *')]
+			.filter((el) => {
+				const box = el.getBoundingClientRect();
+				return box.width > 0 && box.height > 0 && box.right > innerWidth + 1 && !scrolls(el) && getComputedStyle(el).position !== 'fixed';
+			})
+			.slice(0, 5)
+			.map((el) => `${el.tagName}.${el.className} ${el.textContent?.slice(0, 24)}`);
+	});
 }
 
-export const test = base.extend({
-	context: async ({ context }, use) => {
-		context.on('page', waitForHydration);
-		await use(context);
-	}
-});
+// A check that something does not happen: `check` (an immediate assertion, not an auto-waiting one) must pass on every
+// look across `windowMs`, 50 ms apart, and the first look that throws fails the test with its error.
+export async function stays(check: () => Promise<unknown>, windowMs: number): Promise<void> {
+	const looks = Math.ceil(windowMs / 50) + 1;
+	let seen = 0;
+	let broken: unknown;
+	await expect
+		.poll(
+			async () => {
+				try {
+					await check();
+				} catch (error) {
+					broken = error;
+					return 'changed';
+				}
+				return ++seen >= looks ? 'held' : 'watching';
+			},
+			{ intervals: [50], timeout: windowMs * 4 + 10_000 }
+		)
+		.not.toBe('watching');
+	if (broken) throw broken;
+}
 
 // A POST without a content type counts as a form post, which SvelteKit's CSRF check rejects.
 export async function reset(request: APIRequestContext): Promise<void> {
@@ -42,8 +64,10 @@ export async function reset(request: APIRequestContext): Promise<void> {
 	fake().reset();
 }
 
+// The fake Proton dir of the worker's own server (e2e/fixtures.ts passes it as FAKE_PROTON_DIR).
 export function fake() {
-	return createFake(FAKE_PROTON_DIR);
+	const port = workerPort(Number(process.env.PORT ?? 4173), test.info().workerIndex);
+	return createFake(resolve(workerProtonDir('.e2e', port)));
 }
 
 export interface ProtonOnOptions {
@@ -157,14 +181,3 @@ export const projectCards = (scope: Page | Locator) => scope.getByRole('listitem
 export const ruleRow = (scope: Page | Locator, title: string) => scope.getByRole('listitem', { name: title });
 
 export const ruleRows = (scope: Page | Locator) => scope.getByRole('listitem', { name: /\S/ });
-
-// The computed colour a fingerprint token resolves to, for comparing against a rendered element.
-export const tokenColor = (page: Page, token: string) =>
-	page.evaluate((t) => {
-		const probe = document.createElement('span');
-		probe.style.color = `var(${t})`;
-		document.body.append(probe);
-		const value = getComputedStyle(probe).color;
-		probe.remove();
-		return value;
-	}, token);

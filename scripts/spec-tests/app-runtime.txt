@@ -1,0 +1,12 @@
+Scenario: Built app serves a page in e2e
+Scenario: Port and database path come from the environment
+Scenario: Missing database directory is created
+Scenario: Migration failure exits non-zero
+Scenario: Health check returns 200
+Scenario: Data survives a restart
+Scenario: Each worker gets its own server and database
+Scenario: App is hydrated before tests interact
+Scenario: Nothing-happens checks watch an explicit window
+Scenario: Component tests run in Chromium in proof
+Scenario: A component that imports app modules renders with mocks
+Scenario: A Svelte transition completes in a component test

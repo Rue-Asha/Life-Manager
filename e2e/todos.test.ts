@@ -1,13 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, test, reset, seed, setClock, aspectGroup, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, aspectGroup, todoRow, todoRows } from './helpers';
 
 // Wednesday 7 October 2026, midday in Berlin.
 const NOW = '2026-10-07T10:00:00Z';
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, NOW);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
@@ -69,9 +69,8 @@ test('Scenario: Past due date is allowed and shown overdue', async ({ page, requ
 	await expect(created.getByText('2d late')).toBeVisible();
 });
 
-test('Quick add on phone opens a sheet', async ({ page, request }) => {
+test('Quick add on phone opens a sheet @phone', async ({ page, request }) => {
 	await seed(request, { aspects: [{ name: 'Health' }] });
-	await page.setViewportSize({ width: 375, height: 812 });
 	await page.goto('/backlog');
 
 	await quickAdd(page, { title: 'Book a physio appointment' });
@@ -179,9 +178,8 @@ test('Scenario: Deleting a todo asks for confirmation', async ({ page, request }
 	await expect(todoRow(page, 'Clean the fridge')).toHaveCount(0);
 });
 
-test('Editing on phone uses a sheet', async ({ page, request }) => {
+test('Editing on phone uses a sheet @phone', async ({ page, request }) => {
 	await seed(request, { aspects: [{ name: 'Home' }], todos: [{ title: 'Clean the fridge' }] });
-	await page.setViewportSize({ width: 375, height: 812 });
 	await page.goto('/backlog');
 
 	await openTodo(page, 'Clean the fridge');

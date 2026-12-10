@@ -1,0 +1,31 @@
+Scenario: Cards are grouped by status
+Scenario: Row shows the project summary
+Scenario: No projects shows an empty state
+Scenario: Empty groups are not rendered
+Scenario: New project lands in Backlog
+Scenario: Card opens the project detail
+Scenario: Details sit beside the main column at 1280
+Scenario: Details are a closed disclosure below 1280
+Scenario: Unknown project id shows 404
+Scenario: Edit metadata on the detail page
+Scenario: Notes are edited as Markdown and shown rendered
+Scenario: Empty notes show a placeholder
+Scenario: Long notes are not truncated
+Scenario: Status pill offers the five states
+Scenario: Implemented with open todos asks for confirmation
+Scenario: Cancelling the implemented warning changes nothing
+Scenario: Implemented without open todos needs no confirmation
+Scenario: Reopening an implemented project needs no confirmation
+Scenario: Deleting a project asks for confirmation
+Scenario: First run prompts for the IT aspect
+Scenario: Changing the IT aspect removes links after confirmation
+Scenario: Changing the IT aspect without links needs no confirmation
+Scenario: Without aspects Projects leads to creating one
+Scenario: Done group starts collapsed
+Scenario: Project without linked todos explains linking
+Scenario: Linked todo moves through the project's groups
+Scenario: Linked todo rows name no project and keep their actions
+Scenario: Projects kicker names the section, not the chosen aspect
+Scenario: Linked todo rows name no project and keep their actions
+Scenario: Projects kicker names the section, not the chosen aspect
+

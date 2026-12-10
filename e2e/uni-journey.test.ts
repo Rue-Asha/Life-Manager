@@ -1,4 +1,5 @@
-import { expect, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, todoRow, todoRows } from './helpers';
 import { sprintList } from './sprint-locators';
 import { chooseDay } from './row-locators';
 
@@ -36,7 +37,7 @@ const seedClass = (request: Parameters<typeof seed>[0], extra: Parameters<typeof
 		...extra
 	});
 
-test('Scenario: Class card opens the class detail', async ({ page, request }) => {
+test('Scenario: Class card opens the class detail @smoke', async ({ page, request }) => {
 	const { classes } = await seedClass(request, {
 		todos: [{ title: 'Exercise sheet 4', aspect: 1, class: 0, type: 'EXC' }]
 	});
@@ -56,7 +57,7 @@ test('Scenario: Class card opens the class detail', async ({ page, request }) =>
 	await expect(todoRows(page.getByRole('group', { name: 'Open', exact: true }))).toHaveText([/Exercise sheet 4/]);
 });
 
-test("Scenario: Class todo moves through the class's groups", async ({ page, request }) => {
+test("Scenario: Class todo moves through the class's groups @smoke", async ({ page, request }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	const { classes } = await seedClass(request, { sprint: { state: 'active', weekStart: '2026-10-05' } });
 	const row = todoRow(page, 'Exercise sheet 5');

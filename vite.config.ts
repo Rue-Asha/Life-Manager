@@ -1,10 +1,50 @@
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { defineConfig } from 'vitest/config';
+import { playwright } from '@vitest/browser-playwright';
+import { configDefaults, defineConfig } from 'vitest/config';
+
+const componentTests = 'src/**/*.component.test.ts';
+// scripts/e2e-coverage.mjs builds a sourcemapped copy next to build/; the release build carries no maps
+const measure = process.env.COVERAGE_BUILD === '1';
 
 export default defineConfig({
-	plugins: [sveltekit({ adapter: adapter(), alias: { $lib: 'src/lib' } })],
+	plugins: [
+		sveltekit({
+			adapter: adapter({ out: measure ? '.coverage-build/build' : 'build' }),
+			alias: { $lib: 'src/lib' }
+		})
+	],
+	build: { sourcemap: measure },
 	test: {
-		include: ['src/**/*.test.ts', 'scripts/**/*.test.ts']
+		coverage: {
+			provider: 'v8',
+			include: ['src/**/*.{ts,svelte}'],
+			reporter: ['json', 'html'],
+			reportsDirectory: 'coverage'
+		},
+		projects: [
+			{
+				extends: true,
+				test: {
+					name: 'unit',
+					include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+					exclude: [...configDefaults.exclude, componentTests]
+				}
+			},
+			{
+				extends: true,
+				test: {
+					name: 'component',
+					include: [componentTests],
+					setupFiles: ['src/lib/testing/component.ts'],
+					browser: {
+						enabled: true,
+						headless: true,
+						provider: playwright(),
+						instances: [{ browser: 'chromium' }]
+					}
+				}
+			}
+		]
 	}
 });

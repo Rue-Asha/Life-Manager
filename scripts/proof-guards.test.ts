@@ -5,9 +5,10 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(path, 'utf8');
 
 describe('proof guards', () => {
-	it('Scenario: Unit tests under scripts run in proof', async () => {
-		const include: string[] = (await import('../vite.config')).default.test?.include ?? [];
-		expect(include).toContain('scripts/**/*.test.ts');
+	it('Scenario: Unit tests under scripts run in proof', () => {
+		// read as text: importing vite.config pulls in the whole SvelteKit plugin and timed out on loaded runners
+		const unit = read('vite.config.ts').match(/name: 'unit',\s*include: \[([^\]]*)\]/);
+		expect(unit?.[1]).toContain("'scripts/**/*.test.ts'");
 		expect(JSON.parse(read('package.json')).scripts['test:unit']).toMatch(/vitest/);
 	});
 

@@ -1,12 +1,12 @@
-import { expect, openNewTodo, test, reset, seed, setClock, protonOn, protonStatus, todoRow } from './helpers';
+import { expect, test } from './fixtures';
+import { openNewTodo, reset, seed, setClock, protonOn, protonStatus, todoRow, stays } from './helpers';
 
 // Wednesday 7 October 2026, midday in Berlin.
 const NOW = '2026-10-07T10:00:00Z';
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, NOW);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
@@ -24,8 +24,7 @@ test('Scenario: A form post nudges a pass', async ({ page, request }) => {
 
 	await page.goto('/backlog');
 	await page.goto('/calendar');
-	await page.waitForTimeout(1000);
-	expect((await protonStatus(request)).passes).toBe(1);
+	await stays(async () => expect((await protonStatus(request)).passes).toBe(1), 1000);
 
 	await page.goto('/backlog');
 	const form = await openNewTodo(page);

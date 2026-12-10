@@ -1,0 +1,11 @@
+Scenario: Backlog is grouped by aspect
+Scenario: Filter the backlog to one aspect
+Scenario: Empty backlog shows an empty state
+Scenario: Overdue todos are marked in the backlog
+Scenario: Planned todos are listed in the Planned section
+Scenario: No Planned section without planned todos
+Scenario: Aspect groups collapse
+Scenario: Planning a day inside the week pulls into the sprint
+Scenario: Backlog empty and filtered-empty copy
+Scenario: Many aspects and long titles stay in the backlog layout
+Scenario: Add to sprint stays on the row, Plan a day is in its menu

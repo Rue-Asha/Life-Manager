@@ -1,8 +1,7 @@
-import { expect, test, reset, seed, setClock, dayColumn, todoRow, todoRows, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, dayColumn, todoRow, todoRows, type SeedInput } from './helpers';
 import { backlogRail, boardColumn } from './sprint-locators';
 import { chooseDay, chooseStatus, statusOf } from './row-locators';
-
-test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
 test.afterAll(async ({ request }) => {
 	await setClock(request, null);
@@ -15,7 +14,7 @@ const ASPECTS: SeedInput['aspects'] = [
 	{ name: 'IT', color: 'sky', icon: 'briefcase' }
 ];
 
-test('Scenario: Touch-only device completes the sprint ritual', async ({ page, request }) => {
+test('Scenario: Touch-only device completes the sprint ritual @phone', async ({ page, request }) => {
 	await reset(request);
 	await setClock(request, '2026-10-07T10:00:00Z');
 	await seed(request, {

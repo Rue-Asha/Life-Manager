@@ -1,0 +1,36 @@
+Scenario: First run shows onboarding
+Scenario: Onboarding creates the chosen aspects
+Scenario: Deleting the last aspect returns to first run
+Scenario: Create an aspect with colour and icon
+Scenario: Edit an aspect
+Scenario: Empty aspect name is rejected inline
+Scenario: Delete confirmation asks for a target aspect
+Scenario: Aspect without todos is deleted with a simple confirm
+Scenario: Only aspect with todos cannot be deleted
+Scenario: Aspect page shows this sprint and its backlog
+Scenario: Move todos between sprint and backlog on the aspect page
+Scenario: Drag between sections on the aspect page
+Scenario: Quick add on the aspect page defaults to the aspect
+Scenario: Menu and Aspects rows open the aspect page
+Scenario: Unknown aspect shows a 404 page
+Scenario: Aspect page without a running sprint
+Scenario: Aspect page during a required review points to Review
+Scenario: Aspect without todos shows an empty state with quick add
+Scenario: Aspects page is one list with counts from 768
+Scenario: Aspects page stays a list on phone
+Scenario: Row menu holds the moves, edit and delete
+Scenario: Move up and Move down reorder the aspects
+Scenario: Ends of the list disable the moves
+Scenario: Reorder by drag on desktop
+Scenario: Delete with a move target
+Scenario: Delete an empty aspect needs no target
+Scenario: Deleting the last empty aspect goes to welcome
+Scenario: Aspect page lists its todos and pre-fills the quick add
+Scenario: Submit waits for a choice
+Scenario: Duplicate custom name shows its error
+Scenario: Revisiting welcome marks existing presets
+Scenario: Zero aspects redirect to welcome from every route
+Scenario: Aspect page rail shows the aspect's details
+Scenario: Delete with a move target (the dialog)
+Scenario: Delete an empty aspect needs no target (the dialog)
+Scenario: Unknown aspect shows Aspect not found
