@@ -22,6 +22,9 @@ export default defineConfig({
 			reporter: ['json', 'html'],
 			reportsDirectory: 'coverage'
 		},
+		// The homelab check runner starts ~35 workers at ~1 s each; cold vite.config imports and fake-CLI spawns then overrun the 5 s default.
+		testTimeout: 20_000,
+		maxWorkers: process.env.CI ? 4 : undefined,
 		projects: [
 			{
 				extends: true,
