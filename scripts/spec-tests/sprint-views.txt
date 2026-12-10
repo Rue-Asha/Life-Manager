@@ -1,0 +1,63 @@
+Scenario: Change status from every sprint view
+Scenario: Checkbox toggles done
+Scenario: Sprint screens prompt to review when pending
+Scenario: Sunday shows the review prompt above the sprint
+Scenario: Sprint by aspect groups todos with status
+Scenario: By aspect is the default view at every width
+Scenario: All three views are available on the phone
+Scenario: Phase prompts replace the sprint
+Scenario: Empty days and many todos per day stay in the layout
+Scenario: Aspects without sprint todos are hidden
+Scenario: Empty sprint points to the backlog
+Scenario: Move a todo between board columns by drag
+Scenario: Status and day change by menu with the keyboard
+Scenario: Board status changes by menu on touch
+Scenario: Refused menu move reverts and shows the error
+Scenario: Move a todo between board columns with the status menu on touch
+Scenario: Empty board column shows a placeholder
+Scenario: Board card shows the aspect in its meta line
+Scenario: Board card shows the planned date and slot
+Scenario: Phone Board shows one column at a time
+Scenario: Assign a todo to a day by drag
+Scenario: Assign a todo to a day with the day picker on touch
+Scenario: Day picker offers only days of the active sprint
+Scenario: Phone shows one day at a time
+Scenario: Done todos stay on their day
+Scenario: Sprint tab shows the backlog rail grouped by aspect
+Scenario: Rail is shown on the sprint's Sunday
+Scenario: Rail title filter narrows the list
+Scenario: Rail filter without a match
+Scenario: Empty backlog shows the rail's empty state
+Scenario: Collapsed rail groups are remembered
+Scenario: No rail without a running sprint
+Scenario: No rail while the review is required
+Scenario: Add to sprint from the rail
+Scenario: Drag a rail todo onto the sprint list
+Scenario: Drop a rail todo on a board column sets its status
+Scenario: Drop a rail todo on the Done column
+Scenario: Drop a rail todo on a day column sets its day
+Scenario: Touch offers no drag in the rail
+Scenario: Todo already moved elsewhere is refused quietly
+Scenario: Move a sprint todo back to the backlog from its row
+Scenario: Board and week cards offer the send-back action
+Scenario: Drag a sprint todo onto the rail
+Scenario: Done todo goes back without a question
+Scenario: Removing a recurring instance deletes it with undo
+Scenario: Undo keeps a removed recurring instance
+Scenario: Group header shows done of total
+Scenario: Rail header shows backlog count and progress
+Scenario: Aspect without sprint todos shows only in the rail
+Scenario: Aspect without backlog todos is omitted from the rail
+Scenario: Phone Sprint tab shows Manage instead of a rail
+Scenario: Manage sheet adds a todo to the sprint
+Scenario: Week starts with the backlog folded at 1280
+Scenario: Switching Week and Board folds and docks the rail
+Scenario: Backlog tab docks the rail and Hide backlog folds it again
+Scenario: Week below 1280 offers Manage instead of a docked rail
+Scenario: Sprint header shows progress and days left
+Scenario: Week chips carry the full title and no class name
+Scenario: Today's column is marked
+Scenario: Week cards show only the slot
+Scenario: Row shows status as a glyph with its name
+Scenario: Sprint row shows the slot next to its day
+Scenario: Today rows write status and priority as text

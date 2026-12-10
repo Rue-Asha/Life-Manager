@@ -1,0 +1,26 @@
+Scenario: First run can plan immediately
+Scenario: Pull todos by drag and start the sprint
+Scenario: Pull todos with the picker on touch
+Scenario: Due-this-week todos are suggested pre-marked
+Scenario: Unmarked suggestion stays in the backlog
+Scenario: No suggestion section when nothing is due
+Scenario: Plan page does not suggest a todo planned for a later week
+Scenario: Add a backlog todo to the active sprint
+Scenario: Backlog page points to Review instead of adding
+Scenario: Review becoming required after page load refuses the add
+Scenario: Editor shows the recurring-outside-week message
+Scenario: Review carries over and returns open todos
+Scenario: All-done review closes in one tap
+Scenario: Plan page lists planned todos as coming automatically
+Scenario: Planned todo travels to its day in the Week view
+Scenario: A refused close shows its alert next to the close action
+Scenario: Phone plans with Add to sprint buttons
+Scenario: Empty draft hint differs for pointer and touch (pointer)
+Scenario: Empty draft hint differs for pointer and touch (touch)
+Scenario: Due this week suggestions can be unmarked
+Scenario: Close label follows the decisions
+Scenario: Recurring instances offer only carry and drop
+Scenario: All done closes in one tap
+Scenario: Nothing was planned
+Scenario: Many open todos stay usable in the review
+Scenario: Phone close bar shows the count and the close button

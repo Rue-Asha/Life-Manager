@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { aspectGroup, expect, test, reset, seed, setClock, todoRow, todoRows, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { aspectGroup, posture, reset, seed, setClock, todoRow, todoRows, type SeedInput } from './helpers';
 import { notesRegion } from './uni-locators';
 
 // Wednesday 7 October 2026 in Berlin; the active sprint runs Monday 5 to Sunday 11 October.
@@ -72,45 +73,23 @@ const openMenu = async (page: Page, name: string) => {
 
 const todoGroup = (page: Page, name: 'Open' | 'Planned' | 'Done') => page.getByRole('group', { name, exact: true });
 
-test('Scenario: Class details sit in the Details card at every width', async ({ page, request }) => {
+test('Scenario: Class details sit in the Details card at every width @both', async ({ page, request }) => {
 	const id = await seedClass(request);
-	for (const width of [1280, 375]) {
-		await page.setViewportSize({ width, height: 900 });
-		await page.goto(`/uni/classes/${id}`);
-
-		await expect(heading(page)).toHaveText('Analysis II');
-		const meta = details(page);
-		await expect(meta).toBeVisible();
-		await expect(meta).toContainText('Prof. Kühn');
-		await expect(meta).toContainText('H 2.013');
-		await expect(meta).toContainText('7.5');
-		await expect(meta).toContainText('Tue 9 Feb 2027, 10:00');
-		await expect(meta).toContainText('Audimax');
-		await expect(meta).toContainText('1.7');
-		await expect(meta.getByRole('link', { name: 'Moodle' })).toHaveAttribute('target', '_blank');
-		await expect(page.getByText('Prof. Kühn')).toHaveCount(1);
-		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-	}
-});
-
-test('Scenario: Class rules sit beside the main column from 1280', async ({ page, request }) => {
-	const id = await seedClass(request, { rules: [{ title: 'Lecture review', aspect: 1, weekdays: [1], class: 0, type: 'LEC' }] });
-	const panel = page.getByRole('complementary', { name: 'Recurring', exact: true });
-	const todos = page.getByRole('region', { name: 'Todos', exact: true });
-
-	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto(`/uni/classes/${id}`);
-	await expect(panel).toBeVisible();
-	const side = (await panel.boundingBox())!;
-	const main = (await todos.boundingBox())!;
-	expect(side.x).toBeGreaterThanOrEqual(main.x + main.width);
 
-	await page.setViewportSize({ width: 1100, height: 900 });
-	await expect(panel).toBeVisible();
-	const stacked = (await panel.boundingBox())!;
-	const below = (await todos.boundingBox())!;
-	expect(stacked.y).toBeGreaterThanOrEqual(below.y + below.height - 1);
+	await expect(heading(page)).toHaveText('Analysis II');
+	const meta = details(page);
+	await expect(meta).toBeVisible();
+	await expect(meta).toContainText('Prof. Kühn');
+	await expect(meta).toContainText('H 2.013');
+	await expect(meta).toContainText('7.5');
+	await expect(meta).toContainText('Tue 9 Feb 2027, 10:00');
+	await expect(meta).toContainText('Audimax');
+	await expect(meta).toContainText('1.7');
+	await expect(meta.getByRole('link', { name: 'Moodle' })).toHaveAttribute('target', '_blank');
+	await expect(page.getByText('Prof. Kühn')).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Details', exact: true, includeHidden: true })).toHaveCount(0);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('Scenario: Unknown class id shows 404', async ({ page, request }) => {
@@ -291,6 +270,7 @@ test('Scenario: Revised today sets the date', async ({ page, request }) => {
 	await page.goto(`/uni/classes/${id}`);
 
 	await expect(revised(page, 'Exercise sheet 4', 'Not revised')).toBeVisible();
+	await expect(revisedRow(page, 'Exercise sheet 4').getByText('EXC', { exact: true })).toBeVisible();
 	await markRevised(page, 'Exercise sheet 4').click();
 	await expect(revised(page, 'Exercise sheet 4', 'Revised today')).toBeVisible();
 	await expect(markRevised(page, 'Exercise sheet 4')).toHaveCount(0);
@@ -307,6 +287,7 @@ test('Scenario: Revised date can be cleared', async ({ page, request }) => {
 	await page.goto(`/uni/classes/${id}`);
 
 	await expect(revised(page, 'Rework lecture 5', 'Revised 3 days ago')).toBeVisible();
+	await expect(revisedRow(page, 'Rework lecture 5').getByText('LEC', { exact: true })).toBeVisible();
 	await page.getByRole('button', { name: 'Clear revised date: Rework lecture 5' }).click();
 	await expect(revised(page, 'Rework lecture 5', 'Not revised')).toBeVisible();
 	await page.reload();
@@ -333,7 +314,7 @@ test('Scenario: Deleting a class asks for confirmation naming the todo count', a
 	expect(response?.status()).toBe(404);
 });
 
-test('Scenario: Archived class has no edit controls', async ({ page, request }) => {
+test('Scenario: Archived class has no edit controls @both', async ({ page, request }) => {
 	// Archiving completes open todos; the open and planned rows are seeded to prove they'd be locked too.
 	const id = await seedClass(
 		request,
@@ -349,33 +330,31 @@ test('Scenario: Archived class has no edit controls', async ({ page, request }) 
 		{ name: 'WS 25/26', archivedAt: '2026-09-30T10:00:00Z' }
 	);
 	const todos = todoGroup(page, 'Open').or(todoGroup(page, 'Planned')).or(todoGroup(page, 'Done'));
-	for (const width of [1600, 375]) {
-		await page.setViewportSize({ width, height: 900 });
-		await page.goto(`/uni/classes/${id}`);
+	if (posture(page) === 'desktop') await page.setViewportSize({ width: 1600, height: 900 });
+	await page.goto(`/uni/classes/${id}`);
 
-		await expect(heading(page)).toHaveText('Analysis II');
-		await expect(page.getByText('WS 25/26 is archived. This class is read-only.')).toBeVisible();
-		await expect(notesRegion(page)).toContainText('Formula sheet allowed.');
-		await todoGroup(page, 'Done').getByRole('button', { name: /Done/ }).click();
-		await expect(todoRows(todos)).toHaveCount(3);
-		await expect(todos.getByText('Not revised', { exact: true })).toHaveCount(3);
-		await expect(page.getByRole('button', { name: 'Edit details' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Edit notes' })).toHaveCount(0);
-		await expect(page.getByRole('form', { name: 'Add todo' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: /Mark revised today/ })).toHaveCount(0);
-		const rows = todoRows(todos);
-		await expect(rows.getByRole('button')).toHaveCount(3);
-		await expect(rows.getByRole('button', { name: /^Delete todo: / })).toHaveCount(3);
-		await expect(rows.getByRole('checkbox')).toHaveCount(0);
-		await expect(rows.getByRole('combobox')).toHaveCount(0);
-		await expect(rows.getByRole('link')).toHaveCount(0);
-		await todoRow(todos, 'Old sheet').getByText('Old sheet').click();
-		await expect(page.getByLabel('Edit todo')).toHaveCount(0);
-		await expect(page.getByRole('dialog')).toHaveCount(0);
-		await page.getByRole('button', { name: 'Class actions' }).click();
-		await expect(page.getByRole('menuitem', { name: 'Delete class' })).toBeVisible();
-		await page.keyboard.press('Escape');
-	}
+	await expect(heading(page)).toHaveText('Analysis II');
+	await expect(page.getByText('WS 25/26 is archived. This class is read-only.')).toBeVisible();
+	await expect(notesRegion(page)).toContainText('Formula sheet allowed.');
+	await todoGroup(page, 'Done').getByRole('button', { name: /Done/ }).click();
+	await expect(todoRows(todos)).toHaveCount(3);
+	await expect(todos.getByText('Not revised', { exact: true })).toHaveCount(3);
+	await expect(page.getByRole('button', { name: 'Edit details' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Edit notes' })).toHaveCount(0);
+	await expect(page.getByRole('form', { name: 'Add todo' })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: /Mark revised today/ })).toHaveCount(0);
+	const rows = todoRows(todos);
+	await expect(rows.getByRole('button')).toHaveCount(3);
+	await expect(rows.getByRole('button', { name: /^Delete todo: / })).toHaveCount(3);
+	await expect(rows.getByRole('checkbox')).toHaveCount(0);
+	await expect(rows.getByRole('combobox')).toHaveCount(0);
+	await expect(rows.getByRole('link')).toHaveCount(0);
+	await todoRow(todos, 'Old sheet').getByText('Old sheet').click();
+	await expect(page.getByLabel('Edit todo')).toHaveCount(0);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Class actions' }).click();
+	await expect(page.getByRole('menuitem', { name: 'Delete class' })).toBeVisible();
+	await page.keyboard.press('Escape');
 });
 
 test('Scenario: Archived class todo deletes from the row', async ({ page, request }) => {

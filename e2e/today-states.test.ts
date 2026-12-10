@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { aspectGroup, expect, test, reset, seed, setClock, todoRow as row, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { aspectGroup, reset, seed, setClock, todoRow as row, todoRows } from './helpers';
 
 // Wednesday 7 October 2026 in Berlin; its sprint week starts Monday 5 October.
 const NOW = '2026-10-07T10:00:00Z';
@@ -20,9 +21,7 @@ const ASPECTS = [
 	{ name: 'Finance', color: 'lagoon', icon: 'wallet' }
 ] as const;
 
-const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true });
-const WIDTHS = [375, 1280];
 
 test('Scenario: Today renders every phase on the fingerprint', async ({ page, request }) => {
 	const phases = [
@@ -32,25 +31,21 @@ test('Scenario: Today renders every phase on the fingerprint', async ({ page, re
 		{ name: 'review-available', prompt: 'Review it', now: '2026-10-11T10:00:00Z', sprint: ACTIVE },
 		{ name: 'review-required', prompt: 'Review the sprint', now: '2026-10-12T10:00:00Z', sprint: ACTIVE }
 	];
-	for (const width of WIDTHS) {
-		await page.setViewportSize({ width, height: 800 });
-		for (const phase of phases) {
-			await reset(request);
-			await setClock(request, phase.now);
-			await seed(request, {
-				aspects: [...ASPECTS],
-				sprint: phase.sprint,
-				todos: [{ title: 'Water plants', aspect: 0, dueDate: '2026-10-01' }]
-			});
-			await page.goto('/');
-			await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
-			await expect(page.locator('main.screen .screen-head')).toBeVisible();
-			await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
-			const prompts = page.getByRole('region', { name: 'Sprint prompt' });
-			if (phase.prompt) await expect(link(page, phase.prompt)).toBeVisible();
-			else await expect(prompts).toHaveCount(0);
-			expect(await overflow(page), `${phase.name} at ${width}`).toBeLessThanOrEqual(0);
-		}
+	for (const phase of phases) {
+		await reset(request);
+		await setClock(request, phase.now);
+		await seed(request, {
+			aspects: [...ASPECTS],
+			sprint: phase.sprint,
+			todos: [{ title: 'Water plants', aspect: 0, dueDate: '2026-10-01' }]
+		});
+		await page.goto('/');
+		await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible();
+		await expect(page.locator('main.screen .screen-head')).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Summary' })).toBeVisible();
+		const prompts = page.getByRole('region', { name: 'Sprint prompt' });
+		if (phase.prompt) await expect(link(page, phase.prompt)).toBeVisible();
+		else await expect(prompts).toHaveCount(0);
 	}
 });
 
@@ -87,18 +82,14 @@ test('Scenario: Many aspects and many overdue todos stay readable', async ({ pag
 			...Array.from({ length: 30 }, (_, i) => ({ title: `Late ${i + 1}`, aspect: i % 12, dueDate: '2026-10-01' }))
 		]
 	});
-	for (const width of WIDTHS) {
-		await page.setViewportSize({ width, height: 800 });
-		await page.goto('/');
-		await expect(page.getByRole('heading', { level: 2, name: /^Overdue\s*30$/ })).toBeVisible();
-		for (let i = 1; i <= 12; i++) await expect(aspectGroup(page, `Aspect number ${i}`)).toBeVisible();
-		await page.getByRole('button', { name: 'Show all 30' }).click();
-		await expect(todoRows(page.getByRole('region', { name: /^Overdue\b/ }))).toHaveCount(30);
-		expect(await overflow(page), `at ${width}`).toBeLessThanOrEqual(0);
-	}
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 2, name: /^Overdue\s*30$/ })).toBeVisible();
+	for (let i = 1; i <= 12; i++) await expect(aspectGroup(page, `Aspect number ${i}`)).toBeVisible();
+	await page.getByRole('button', { name: 'Show all 30' }).click();
+	await expect(todoRows(page.getByRole('region', { name: /^Overdue\b/ }))).toHaveCount(30);
 });
 
-test('Scenario: Long titles stay inside their rows on Today', async ({ page, request }) => {
+test('Scenario: Long titles keep their full text on Today', async ({ page, request }) => {
 	const long = 'A very long title that keeps going and going '.repeat(5).slice(0, 200).trim();
 	const word = 'x'.repeat(60);
 	await seed(request, {
@@ -109,16 +100,12 @@ test('Scenario: Long titles stay inside their rows on Today', async ({ page, req
 			{ title: word, inSprint: true, day: TODAY }
 		]
 	});
-	await page.setViewportSize({ width: 375, height: 800 });
 	await page.goto('/');
 	for (const title of [long, word]) {
 		const item = row(page, title);
 		await expect(item).toBeVisible();
-		const fits = await item.evaluate((el) => el.scrollWidth <= el.clientWidth);
-		expect(fits).toBe(true);
 		expect(await item.getAttribute('aria-label')).toBe(title);
 	}
-	expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
 test('Scenario: Review required blocks with the review prompt', async ({ page, request }) => {

@@ -5,7 +5,7 @@ TBD - created by archiving change build-life-manager. Update Purpose after archi
 ## Requirements
 ### Requirement: Sprint todo status
 Sprint todos SHALL have status To do, Doing or Done, changeable from every sprint view; a checkbox
-toggles Done. Completed todos stay visible, struck through, until the sprint closes. (S13)
+toggles Done. Completed todos stay visible until the sprint closes. (S13)
 
 #### Scenario: Change status from every sprint view
 - **WHEN** Rue sets a todo to Doing in the by-aspect view, to Done in the board view, and back to To do in the week view
@@ -14,7 +14,7 @@ toggles Done. Completed todos stay visible, struck through, until the sprint clo
 
 #### Scenario: Checkbox toggles done
 - **WHEN** Rue ticks the checkbox of a To do or Doing sprint todo
-- **THEN** its status is Done and the row stays visible, struck through
+- **THEN** its status is Done and the row stays visible
 - **proof:** e2e
 
 #### Scenario: Unchecking done returns to To do
@@ -60,6 +60,8 @@ The by-aspect view SHALL list sprint todos Things-style, grouped by aspect, with
 The board view SHALL show columns To do / Doing / Done (the Doing column on a light accent ground, gate 5 Q6); todos move between columns by drag on desktop
 and by the card's "More actions" menu (its Status group) on touch and with the keyboard. From 768 px the three columns sit side by side; below 768 px one column is shown at a time, picked in a "Column" switch that shows each column's count. A card is compact: a top line with its aspect as a colour dot and name, its priority and the "More actions" button, then the title, then its facts one per line, each with its icon as signed: the due date ("Due Fri 16", flagged when overdue), its planned day with the slot when it has a day (calendar icon, "Thu 15 · 18:00–19:30", the slot as the planned label), and "Recurring" (recurring icon); the priority (P1–P3) stays on done cards too; badges, checklist and notes show when the card is opened. It shows no status chip and no status control (gate 5, Q6: the column is the status; the card's "More actions" menu holds Status, Day and "Move to backlog" / "Remove from sprint") and no tag below the card. (S15, cohesive-look, calendar-planning S4, S10)
 
+**Reason**: Scenario dropped: "Board card shows the whole planned label at 1440 with the rail": the facts line wrapping and no meta item wider than its box are geometry cut by S10; the label text is proven by "Board card shows the planned date and slot".
+
 #### Scenario: Move a todo between board columns by drag
 - **WHEN** on desktop Rue drags a card from To do to Doing
 - **THEN** the card is in the Doing column and its status is Doing after reload
@@ -77,17 +79,12 @@ and by the card's "More actions" menu (its Status group) on touch and with the k
 
 #### Scenario: Board card shows the aspect in its meta line
 - **WHEN** Rue opens the board view with a Doing todo of the aspect Uni
-- **THEN** its card in the Doing column shows a dot in the Uni colour and "Uni" in its top line, no visible "Doing" text inside the card and no "Status:" control
+- **THEN** its card in the Doing column shows a dot and "Uni" in its top line, no visible "Doing" text inside the card and no "Status:" control
 - **proof:** e2e
 
 #### Scenario: Board card shows the planned date and slot
 - **WHEN** Rue opens the board view with a To do todo on Thursday 2026-10-15 with 18:00–19:30 and due 2026-10-16
 - **THEN** its card's facts show "Due Fri 16" and "Thu 15 · 18:00–19:30" with the planned label reading "18:00–19:30"
-- **proof:** e2e
-
-#### Scenario: Board card shows the whole planned label at 1440 with the rail
-- **WHEN** at 1440 px with the docked backlog rail the board holds a card with a due date, a priority and a planned day "Thu 15 · 18:00–19:00"
-- **THEN** the full planned label is visible: the facts line wraps instead of clipping, and no meta item is wider than its box or reaches outside the card
 - **proof:** e2e
 
 #### Scenario: Phone Board shows one column at a time
@@ -102,6 +99,8 @@ touch and with the keyboard, which is the Day group of a todo's menu (a chip's "
 of the active sprint and keep a todo's slot when it changes day; a date outside the week reaching the `setDay` action
 follows the planned-date rules (sprint-lifecycle "Mid-sprint changes"): a future date moves the todo to the backlog with
 that date, a past one is refused with `day-in-past`. Done todos stay on their day, marked done. (S16, S10, calendar-planning S2)
+
+**Reason**: Scenario dropped: "Today is highlighted in the week view": the computed background colour is CSS (S10); the mark is proven by "Today's column is marked".
 
 #### Scenario: Assign a todo to a day by drag
 - **WHEN** on desktop Rue drags an unscheduled todo onto Tuesday
@@ -128,11 +127,6 @@ that date, a past one is refused with `day-in-past`. Done todos stay on their da
 - **THEN** on Friday it still has 18:00–19:30, and once unscheduled it has no slot
 - **proof:** unit
 
-#### Scenario: Today is highlighted in the week view
-- **WHEN** the clock is set to Wednesday of the active sprint
-- **THEN** the Wednesday column is highlighted as today
-- **proof:** e2e
-
 #### Scenario: Phone shows one day at a time
 - **WHEN** the week view is opened at 375 px width
 - **THEN** one day is shown (today by default) with controls to switch to the other days and Unscheduled
@@ -152,7 +146,7 @@ with phase `review-required` the rail is hidden and only the review prompt is sh
 
 #### Scenario: Sprint tab shows the backlog rail grouped by aspect
 - **WHEN** a sprint is running, the backlog holds todos in two aspects and Rue opens `/sprint` at 1280 px
-- **THEN** a backlog rail is shown next to the sprint, with one group per aspect in the same order and aspect colours as the "By aspect" view, each listing that aspect's backlog todos
+- **THEN** a backlog rail is shown next to the sprint, with one group per aspect in the same order as the "By aspect" view, each listing that aspect's backlog todos
 - **proof:** e2e
 
 #### Scenario: Rail is shown on the sprint's Sunday
@@ -304,14 +298,11 @@ from the rail. (S4)
 ### Requirement: Wide board and week
 At ≥1280 px the board's three columns SHALL share the board's width evenly. The Week view SHALL keep the backlog rail as signed at gate 5 (Q5): on every page load the rail starts folded into a slim "Backlog" tab (a button with the backlog count, `aria-expanded="false"`, controlling the rail) and the seven day columns, Monday–Sunday, fill the width in one row (each at least 120 px) without sideways scrolling; pressing the tab docks the rail beside the week (its head holds "Hide backlog", `aria-expanded="true"`, which folds it again and returns focus to the tab) and the day columns wrap into rows of at least 11rem each (from 1536 px they stay in one row). The fold state is kept while switching views on the page. By aspect and Board always show the docked rail and no fold control. From 768 px the Unscheduled list sits in the content below the day columns, never in the rail. Drops from the docked rail onto a day work in both widths of the week. A day with many todos grows its column and the page scrolls vertically, never sideways. Between 768 and 1279 px no rail is docked ("Manage" opens the backlog sheet) and the week's day columns wrap with Unscheduled below them. (S10)
 
-#### Scenario: Board columns share the width at 1280
-- **WHEN** Rue opens the board view at 1280 px
-- **THEN** the three columns have equal widths (±1 px), share one top edge and together span the board's content width
-- **proof:** e2e
+**Reason**: Scenarios dropped: "Board columns share the width at 1280", "Busy day grows inside the week without sideways scroll" (equal widths, shared top edge, scroll and box measurements: geometry, S10). "Week shows the whole week in one row at 1280", "Unfolded backlog wraps the week days" and "Week wraps between 1024 and 1279" were renamed to the scenarios below and lost their day-box and width checks; the column widths and wrapping are no longer asserted (accepted gap, listed in the coverage report), sideways scroll is in the layout smoke.
 
-#### Scenario: Week shows the whole week in one row at 1280
+#### Scenario: Week starts with the backlog folded at 1280
 - **WHEN** Rue opens the week view at 1280 px
-- **THEN** no rail is docked and the "Backlog" tab with the backlog count is shown with `aria-expanded="false"`, the seven day columns share one top edge, each is at least 120 px wide, the week does not scroll sideways (its scroll width equals its client width), and the Unscheduled list sits below the day columns in the content
+- **THEN** no rail is docked, the "Backlog" tab with the backlog count is shown with `aria-expanded="false"`, the seven day columns are listed, and the Unscheduled list sits in the content, never in the rail
 - **AND** pressing the "Backlog" tab docks the rail with the backlog list and a "Hide backlog" button with `aria-expanded="true"`
 - **proof:** e2e
 
@@ -320,19 +311,14 @@ At ≥1280 px the board's three columns SHALL share the board's width evenly. Th
 - **THEN** in Board the rail is docked with no fold control, in Week it is folded to the "Backlog" tab, and back in Board it is docked again
 - **proof:** e2e
 
-#### Scenario: Unfolded backlog wraps the week days
+#### Scenario: Backlog tab docks the rail and Hide backlog folds it again
 - **WHEN** at 1280 px in Week Rue presses the "Backlog" tab, then "Hide backlog"
-- **THEN** with the rail docked the day columns no longer share one row and the page does not scroll sideways; after "Hide backlog" the rail is folded, the seven columns share one row again and focus is on the "Backlog" tab
+- **THEN** the rail is docked with "Hide backlog" focused; after "Hide backlog" the rail is folded and focus is on the "Backlog" tab
 - **proof:** e2e
 
-#### Scenario: Busy day grows inside the week without sideways scroll
-- **WHEN** a day has 15 todos and the week view is opened at 1280 px
-- **THEN** that day's column lists all 15, the page scrolls vertically and does not scroll horizontally
-- **proof:** e2e
-
-#### Scenario: Week wraps between 1024 and 1279
+#### Scenario: Week below 1280 offers Manage instead of a docked rail
 - **WHEN** Rue opens the week view at 1100 px
-- **THEN** no rail is docked and "Manage" is shown, the day columns wrap, and the Unscheduled list is in the content below them
+- **THEN** no rail is docked, "Manage" is shown, and the Unscheduled list is in the content with its todo
 - **proof:** e2e
 
 ### Requirement: Sprint summary header
@@ -349,9 +335,11 @@ header is the screen's key-facts card as signed at gate 5 and sits above the vie
 ### Requirement: Compact week cards
 From 768 px each todo in the week's day columns SHALL be a compact chip as signed at gate 5: its status glyph (accessible name "Status: <label>", opening the "Status and day" menu), its slot's start time as a small line over the title when it has a slot (e.g. "18:00", tabular, never the date; the full slot shows in the editor, on the board card and in the phone row), the title wrapping to at most three lines (full title as the accessible name and tooltip), and from 1440 px the aspect colour dot; its other metadata (status text, badges, dates) is reachable by opening the todo, and moving it to another day is by drag or by its "Status and day" menu. A chip is at least one touch target tall. On a phone, where one day is shown at a time, the day's todos keep the normal row with its status glyph and "More actions" (Day), plus the full slot in its meta line. The day column's add control is a small "+" button labelled "Add a todo to <day>". Today's day column carries `aria-current="date"` and is marked as the current day without relying on colour alone (inverse ground plus the word "Today" under its date). (cohesive-look, calendar-planning S4, S10)
 
-#### Scenario: Week chips stay compact at 1440
+**Reason**: Scenario reworded: "Week chips stay compact at 1440" became "Week chips carry the full title and no class name"; the three-line height is a line-height measurement, geometry cut by S10.
+
+#### Scenario: Week chips carry the full title and no class name
 - **WHEN** Rue opens the week view at 1440 px with a todo whose class name is "Operating Systems" on Thursday and a todo with a 200-character title on Friday
-- **THEN** no chip's title takes more than three lines (title height at most three times its line height), the long title's chip has the full title as its accessible name, and no chip contains the class name text
+- **THEN** the long title's chip has the full title as its accessible name, and no chip contains the class name text
 - **proof:** e2e
 
 #### Scenario: Week cards show only the slot
@@ -420,11 +408,11 @@ action. (S6, S10)
 #### Scenario: Phase prompts replace the sprint
 - **WHEN** `/sprint` is opened in the phases none, planning and review-required
 - **THEN** none shows "Plan your week", planning shows "Continue planning", review-required shows only "Review the sprint", and no view switch is shown in any of them
-- **proof:** e2e
+- **proof:** component
 
 #### Scenario: Empty days and many todos per day stay in the layout
 - **WHEN** the Week view at 1280 px has 15 todos with long titles on Thursday and nothing on Monday
-- **THEN** Monday shows its empty-day affordance, Thursday's column holds all 15 without the page scrolling horizontally, and each card's accessible name holds its full title
+- **THEN** Monday shows its empty-day affordance, Thursday's column holds all 15, and each card's accessible name holds its full title
 - **proof:** e2e
 
 ### Requirement: Moves by menu on touch and keyboard

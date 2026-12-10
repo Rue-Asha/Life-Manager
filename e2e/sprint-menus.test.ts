@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { dayColumn, expect, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { dayColumn, reset, seed, setClock, todoRow, todoRows } from './helpers';
 import { boardColumn } from './sprint-locators';
 import { chooseStatus, statusOf } from './row-locators';
 
@@ -77,9 +78,7 @@ test('Scenario: Status and day change by menu with the keyboard', async ({ page,
 	await expect(boardColumn(page, 'doing')).toContainText('Draft the cover letter');
 });
 
-test.describe('on a touch phone', () => {
-	test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
-
+test.describe('on a touch phone @phone', () => {
 	test('Scenario: Board status changes by menu on touch', async ({ page, request }) => {
 		await seed(request, {
 			aspects: [...ASPECTS],

@@ -79,6 +79,11 @@ while the pass goes on with the other items. (S2)
 - **THEN** the fake has recorded one calendar create named after the todo's aspect and one event create in that calendar with the todo's title, date and slot, and `proton_items` stores the returned ref
 - **proof:** unit
 
+#### Scenario: A planned todo reaches the CLI with its title, date and times
+- **WHEN** a todo "Dentist" is planned through `setDay` on a future day from 18:00 to 19:30 and a pass runs through the runner with the fake executable
+- **THEN** the fake records the event create with `--title Dentist`, `--start <day>T18:00`, `--end <day>T19:30` and `--zone Europe/Berlin`, and the event "Dentist" sits in the calendar named after the todo's aspect
+- **proof:** unit
+
 ### Requirement: Edits follow the todo
 A synced todo whose pushed content changes (title, notes, day, slot, done) SHALL have its event updated in place under
 its stored ref; a todo whose aspect changes SHALL have its event deleted and created again in the new aspect's calendar.
@@ -528,6 +533,8 @@ events that no longer exist). It SHALL state that renaming or recolouring an asp
 With sync off it SHALL explain `PROTON_CLI` and show no buttons; in state "Re-login needed" it SHALL show
 `proton account login --profile <profile>` to run on the server. The page SHALL work at 375 px. (S12)
 
+**Reason**: Scenario dropped: "Sync page fits a phone": overflow and three full-page screenshots, layout only (S10). The 375 px clause is still checked in "Many failed items wrap" (page width and a past-the-edge scan for the failed items and the re-login state); the Off state is covered by the layout smoke.
+
 #### Scenario: Sync page shows state, last sync and pending count
 - **WHEN** sync is on with the fake, two todos are planned and no pass has run, Rue opens `/sync`, then a pass runs and she reloads
 - **THEN** first the page shows "Never" as last sync and 2 pending changes (calendar creates are not counted), then "Up to date", a last sync time and 0 pending, and the rename/recolour note
@@ -551,11 +558,6 @@ With sync off it SHALL explain `PROTON_CLI` and show no buttons; in state "Re-lo
 #### Scenario: Sync off page names PROTON_CLI and shows no buttons
 - **WHEN** the app runs without `PROTON_CLI`, Rue plans a todo through a form post and opens `/sync`
 - **THEN** the page says sync is off and names `PROTON_CLI`, shows neither "Sync now" nor "Resync all", and the fake's call log is empty
-- **proof:** e2e
-
-#### Scenario: Sync page fits a phone
-- **WHEN** `/sync` is opened at 375 px in the states off, re-login needed (with the command) and with a failed item
-- **THEN** it does not scroll horizontally and a screenshot is written to `test-results/shots/`
 - **proof:** e2e
 
 ### Requirement: Sync configuration
@@ -629,32 +631,32 @@ unplanning and deleting a todo, editing a rule, starting a sprint and setting an
 
 #### Scenario: Planning a todo in the app creates its event
 - **WHEN** with the fake on, Rue plans a backlog todo in the todo editor for a future day from 18:00 to 19:30 and a pass runs
-- **THEN** the fake's log holds one calendar create named after the aspect and one event create with the title, that date, 18:00, 19:30 and `--zone Europe/Berlin`
+- **THEN** the fake holds one event with the title, that date, 18:00 and 19:30 in a calendar named after the aspect (the calls behind it are proven at the unit tier by "Planning a todo creates its event" and "A planned todo reaches the CLI with its title, date and times")
 - **proof:** e2e
 
 #### Scenario: Editing, ticking done and unplanning a todo follow in Proton
 - **WHEN** a synced todo is renamed in the editor (pass), ticked done (pass), then its planned date is cleared (pass)
-- **THEN** the log adds an update with the new title, an update titled "✓ <new title>", and a delete of the same ref, in that order
+- **THEN** the fake's event is renamed to the new title in place, then titled "✓ <new title>", then gone (the calls behind it are proven by "Editing a planned todo updates its event", "Ticking a todo done and reopening it" and "Clearing the day deletes the event")
 - **proof:** e2e
 
 #### Scenario: Deleting a todo in the app deletes its event
 - **WHEN** a synced todo is deleted from its editor and a pass runs
-- **THEN** the log adds one delete of its ref with `--yes`
+- **THEN** the fake holds no event for it (the delete call is proven by "Deleting a todo or its class deletes the events" and "Deletes are confirmed with --yes")
 - **proof:** e2e
 
 #### Scenario: Editing a rule in the app updates its series
 - **WHEN** a synced rule's slot is changed on `/recurring` and a pass runs
-- **THEN** the log adds one update of the series ref with the new times and its weekly recurrence
+- **THEN** the fake's series event carries the new times and its weekly recurrence (the call is proven by "Editing a rule updates its series")
 - **proof:** e2e
 
 #### Scenario: Starting a sprint in the app moves the series
 - **WHEN** a rule's series is synced, Rue starts the sprint on the plan page and a pass runs
-- **THEN** the log adds one update of the series ref with the later start and one create per instance the sprint shows on a day
+- **THEN** the fake's series event starts on the later date and the fake holds one more event per instance the sprint shows on a day (the calls are proven by "Starting a sprint moves the series and adds the week's instances")
 - **proof:** e2e
 
 #### Scenario: Setting an exam in the app creates its event
 - **WHEN** Rue sets an exam date and time on a class's page and a pass runs
-- **THEN** the log adds one event create titled "Exam · <class name>" in the Uni aspect's calendar with a 2-hour duration
+- **THEN** the fake holds one event titled "Exam · <class name>" in the Uni aspect's calendar with a 2-hour duration (the calls are proven by "Setting an exam creates its event")
 - **proof:** e2e
 
 ### Requirement: Works against a real Proton account
@@ -766,8 +768,8 @@ A todo marked done, deleted, with its due date cleared or moved, or moved to ano
 
 #### Scenario: Re-login command can be copied
 - **WHEN** the state is Re-login needed and Rue activates the copy control next to the command
-- **THEN** the clipboard holds `proton account login --profile default`
-- **proof:** e2e
+- **THEN** the copy control writes `proton account login --profile default` to the clipboard and its label reads "Copied"
+- **proof:** component
 
 #### Scenario: Never synced and no failed items
 - **WHEN** no pass has run and no item failed
@@ -776,6 +778,6 @@ A todo marked done, deleted, with its due date cleared or moved, or moved to ano
 
 #### Scenario: Many failed items wrap
 - **WHEN** 20 items failed with 300-character errors and the page is opened at 375 px
-- **THEN** every failed item is listed with its error wrapped and the page does not scroll horizontally
+- **THEN** every failed item is listed with its error and the state reads "20 items failed"
 - **proof:** e2e
 

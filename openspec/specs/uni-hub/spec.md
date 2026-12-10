@@ -70,14 +70,11 @@ is deleted, links on its moved todos and rules are cleared and the setting reads
 no semesters an empty state offers "New semester" and no "This week" list is shown; an active semester without classes shows an inline
 empty state with "New class". There is no deadline list in the side panel or on the page. Class rows are one per line at every width, and a semester card fills the main column. (S3, uni-hub-sprint-todos S1, S20)
 
+**Reason**: Scenarios dropped: "Classes come before This week, notes sit in the side panel", "Classes are one row each" and "Semester card fills the main column at 1600": bounding-box order and widths at two widths, layout only (S10).
+
 #### Scenario: Semesters are listed newest first with archived ones collapsed
 - **WHEN** Rue opens `/uni` with two active semesters created on different days and one archived semester
 - **THEN** the newer active semester's section comes first, and below them a collapsed "Archived (1)" group shows the archived semester only after expanding it, and that semester's classes only after expanding the semester too
-- **proof:** e2e
-
-#### Scenario: Classes come before This week, notes sit in the side panel
-- **WHEN** Rue opens `/uni` at 1600 px and at 375 px with one active semester with a class, one archived semester, one open class todo in the active sprint and notes
-- **THEN** the overall grade line is the key-facts card right of the heading at 1600 px and below the heading at 375 px; from top to bottom the main column shows the semester card with its class row, the "This week" list and the "Archived (1)" group, each starting below the end of the previous one; the notes sit in the "Notes and Uni aspect" panel, right of the main column at 1600 px and below the "Archived (1)" group at 375 px
 - **proof:** e2e
 
 #### Scenario: Due next and exams are gone from the hub
@@ -98,16 +95,6 @@ empty state with "New class". There is no deadline list in the side panel or on 
 #### Scenario: Semester without classes offers New class
 - **WHEN** Rue opens `/uni` with one active semester that has no classes
 - **THEN** the semester section shows an inline empty state with a "New class" action
-- **proof:** e2e
-
-#### Scenario: Classes are one row each
-- **WHEN** `/uni` with a semester of three classes is opened at 375 px and at 1600 px
-- **THEN** at both widths every class row's left edge lines up and no two rows share a top edge
-- **proof:** e2e
-
-#### Scenario: Semester card fills the main column at 1600
-- **WHEN** `/uni` with a semester of four classes is opened at 1600 px
-- **THEN** the semester card's width equals the main column's width (within 2 px) and the "Notes and Uni aspect" panel's left edge is right of the main column's right edge
 - **proof:** e2e
 
 #### Scenario: Without a Uni aspect the prompt replaces the hub
@@ -178,12 +165,12 @@ suggestions, so archived backlog todos leave it. Unarchiving lifts read-only; th
 #### Scenario: Archived class todo edited via todos is rejected
 - **WHEN** a request to the `/todos` `update` action is posted for a class todo of an archived semester
 - **THEN** the action fails with error `archived` and the todo is unchanged
-- **proof:** e2e
+- **proof:** unit ("Scenario: Archived class todo edited via todos is rejected")
 
 #### Scenario: Deleting a single todo of an archived class is allowed
 - **WHEN** a request to the `/todos` `delete` action is posted for one of two todos of a class of an archived semester
 - **THEN** the action succeeds, that todo is gone and the other is still there
-- **proof:** e2e
+- **proof:** unit ("Scenario: Deleting a single todo of an archived class is allowed")
 
 #### Scenario: Archived todos leave the backlog
 - **WHEN** a semester whose class has an open backlog todo due in the coming sprint week is archived
@@ -268,14 +255,11 @@ recurring rules are listed by title with a link to `/recurring` in a side panel 
 class shows the notice "<semester> is archived. This class is read-only." and no edit controls; its todo rows are read-only (no editor, done or status control, day picker, "Mark revised today" or
 sprint actions). (S9, S21)
 
+**Reason**: Scenario dropped: "Class rules sit beside the main column from 1280": bounding boxes of the Recurring panel at two widths (S10); "no Details disclosure" moved into "Class details sit in the Details card at every width".
+
 #### Scenario: Class details sit in the Details card at every width
 - **WHEN** a class with lecturer, room, ECTS, a link, exam and grade is opened at 1280 px and at 375 px
-- **THEN** at both widths those values are shown inside the "Details" card of the main column, the link has `target="_blank"`, and at 375 px the page does not scroll horizontally
-- **proof:** e2e
-
-#### Scenario: Class rules sit beside the main column from 1280
-- **WHEN** a class with a linked rule is opened at 1280 px and at 1100 px
-- **THEN** at 1280 px the "Recurring" panel's left edge is right of the main column's right edge, and at 1100 px it starts below the todos card; no rail toggle exists at either width
+- **THEN** at both widths those values are shown inside the "Details" card of the main column, the link has `target="_blank"`, no "Details" disclosure button exists, and at 375 px the page does not scroll horizontally
 - **proof:** e2e
 
 #### Scenario: Class notes are edited as Markdown and shown rendered
@@ -476,32 +460,31 @@ shown). Missing bits are left out; the whole row is a link that opens the class 
 ### Requirement: Uni screens use the family motion
 Uni screens SHALL use the route cross-fade from the motion spec for opening a class, and, as signed at gate 5, expanding a collapsed group (Archived, an archived semester, a class's Done group) SHALL grow open in about 220 ms with its content fading in, on the fingerprint motion tokens; under `prefers-reduced-motion: reduce` only the opacity changes. Collapsed content is inert. (S18, S24)
 
-#### Scenario: Opening a class cross-fades and groups expand softly
-- **WHEN** with motion allowed Rue clicks a class row and then, back on `/uni`, expands the Archived group; then with `prefers-reduced-motion: reduce` collapses and expands it again
-- **THEN** `document.startViewTransition` was called once per navigation, the expand runs an animation or transition that has finished within 300 ms, and under reduced motion the expand changes only opacity (no running animation changes size, `transform`, `translate` or `scale`)
-- **proof:** e2e
+**Reason**: Scenario dropped: "Opening a class cross-fades and groups expand softly": the cross-fade is proven by "Route changes and view switches use a view transition"; the expand became "Archived group expands and collapses", which checks `aria-expanded`, the inert panel and, under reduced motion, that the panel transitions opacity only. The 220 ms grow is a duration read and no longer asserted (S10).
+
+#### Scenario: Archived group expands and collapses
+- **WHEN** Rue expands the Archived group on `/uni` and collapses it again
+- **THEN** its toggle reads `aria-expanded` true while open and false after, and its panel is `inert` while collapsed; the route cross-fade is proven by "Route changes and view switches use a view transition" in the motion spec
+- **proof:** e2e ("Scenario: Semesters are listed newest first with archived ones collapsed")
 
 ### Requirement: Todo type marks on the hub list
 Each row of the sprint-todo list on `/uni` SHALL show its todo's type as signed at gate 5 (Q8): a type tag with the letters (LEC, EXC, OTH; the full word "Lecture", "Exercise", "Other" as its title), a glyph and a fill role, never a hue: LEC on the sunken surface with a lines glyph, EXC on the raised surface with a control ring and a pencil glyph, OTH with no fill, secondary ink and a dot glyph; a class todo without a type shows the OTH tag. Rows are not tinted, and no type colour tokens exist. Each tag's text SHALL keep a contrast ratio of at least 4.5:1 on its own ground. An overdue row keeps its overdue marking ("Overdue · <date>" in the danger colour). The class page's todo rows and the add form's type pick use the same tag. (uni-hub-sprint-todos S4, S20)
 
+**Reason**: Scenario dropped: "Type tags keep AA contrast": hand-computed contrast of the tag letters against computed backgrounds (S10); axe `color-contrast` covers the core pages in the layout smoke.
+
 #### Scenario: Rows show the type by letters, glyph and fill
 - **WHEN** Rue opens `/uni` with open class todos in the active sprint of type LEC, EXC and OTH and one class todo without a type
-- **THEN** the rows show the tags "LEC", "EXC" and "OTH" with three different glyphs, the LEC tag's background equals the computed `--surface-sunken`, the EXC tag's background equals the computed `--surface-raised`, the OTH tag has a transparent background, the untyped todo shows the "OTH" tag, and every row has the same background
-- **proof:** e2e
-
-#### Scenario: Type tags keep AA contrast
-- **WHEN** Rue opens `/uni` with a LEC, an EXC and an OTH todo in the sprint list
-- **THEN** for each tag the computed colour of its letters against the tag's computed background (the row's for OTH) has a contrast ratio of at least 4.5:1
-- **proof:** e2e
+- **THEN** the rows show the tags "LEC", "EXC" and "OTH", each with its full word as title and the three with three different glyphs, and the untyped todo shows the "OTH" tag
+- **proof:** component
 
 #### Scenario: Overdue rows keep their marking
 - **WHEN** with the clock at 2026-10-05 Rue opens `/uni` with a LEC class todo in the active sprint due 2026-10-03
-- **THEN** its row shows "Overdue" with its due date in the computed colour of the fingerprint `--danger` role, and its LEC tag is unchanged
+- **THEN** its row shows "Overdue · Sat 3 Oct" and its LEC tag, and a row without a due date shows no "Overdue"
 - **proof:** e2e
 
 #### Scenario: Class page rows use the same type tags
 - **WHEN** Rue opens the class page of a class that has an open LEC todo and an open EXC todo
-- **THEN** the two rows show the "LEC" and "EXC" tags with the same backgrounds as on the hub, and the two rows have the same background
+- **THEN** the two rows show the "LEC" and "EXC" tags
 - **proof:** e2e
 
 ### Requirement: Uni screen on the fingerprint
@@ -515,17 +498,17 @@ Each row of the sprint-todo list on `/uni` SHALL show its todo's type as signed 
 #### Scenario: No semesters and no classes copy
 - **WHEN** the Uni aspect is set and no semester exists, then a semester without classes is created
 - **THEN** first the page reads "Start with the semester you are in now" with "New semester", then the semester reads "No classes yet" with "New class"
-- **proof:** e2e
+- **proof:** e2e ("Scenario: No semesters shows an empty state", "Scenario: New semester appears among the active ones")
 
 #### Scenario: Uni aspect prompt before the first use
 - **WHEN** no Uni aspect is set and `/uni` is opened
 - **THEN** only the prompt "Which aspect holds your uni todos?" with "Use <aspect> for classes" is shown
-- **proof:** e2e
+- **proof:** e2e ("Scenario: First run prompts for the Uni aspect")
 
 #### Scenario: Archiving a semester asks and makes it read-only
 - **WHEN** a semester with 2 open class todos is archived
 - **THEN** the confirmation reads "Mark 2 done and archive", and afterwards the semester sits in the collapsed Archived group and shows "Read-only." with "Unarchive"
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Archiving with open todos asks for confirmation")
 
 #### Scenario: Uni kicker names the section, not the chosen aspect
 - **WHEN** Rue opens `/uni` with a Uni aspect that has any name
@@ -538,12 +521,12 @@ Each row of the sprint-todo list on `/uni` SHALL show its todo's type as signed 
 #### Scenario: Class page shows details, todos by type and revised dates
 - **WHEN** a class with lecturer, room, 5 ECTS, a link, an exam, grade 1.3, a LEC todo revised today and an EXC todo is opened
 - **THEN** every detail is shown, each todo shows its type, and the LEC todo shows its revised date with "Clear revised date"
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Class details sit in the Details card at every width", "Scenario: Revised today sets the date", "Scenario: Revised date can be cleared")
 
 #### Scenario: Archived class is read-only
 - **WHEN** a class of an archived semester is opened
 - **THEN** it reads "<semester> is archived. This class is read-only." and its todos have no done, status or day controls and no editor
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Archived class has no edit controls")
 
 #### Scenario: Class without exam and grade
 - **WHEN** a class without exam and grade is opened

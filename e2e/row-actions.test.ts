@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test, reset, seed, setClock, todoRow as row, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, todoRow as row, type SeedInput, stays } from './helpers';
 import { sprintList } from './sprint-locators';
 
 // Wednesday 7 October 2026 in Berlin; the active sprint runs Monday 5 to Sunday 11 October.
@@ -100,6 +101,9 @@ test('Scenario: Removing a recurring instance deletes it with undo', async ({ pa
 
 test('Scenario: Undo keeps a removed recurring instance', async ({ page, request }) => {
 	await seed(request, RECURRING);
+	await page.clock.install();
+	const removals: string[] = [];
+	page.on('request', (r) => r.url().includes('?/removeFromSprint') && removals.push(r.url()));
 	await page.goto('/sprint');
 
 	const menu = await openActions(page, 'Morning run');
@@ -110,7 +114,8 @@ test('Scenario: Undo keeps a removed recurring instance', async ({ page, request
 	await expect(page.getByRole('status')).toHaveCount(0);
 	await expect(row(page, 'Morning run')).toBeVisible();
 	// Past the toast's 5 s, so a delete that wasn't cancelled would have been posted.
-	await page.waitForTimeout(5500);
+	await page.clock.fastForward(5500);
+	await stays(async () => expect(removals).toEqual([]), 300);
 	await page.reload();
 	await expect(row(page, 'Morning run')).toHaveAttribute('data-day', '2026-10-07');
 });

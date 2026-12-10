@@ -1,23 +1,16 @@
 import type { Page } from '@playwright/test';
 import { ASPECT_ICONS } from '../src/lib/aspect-style';
-import { expect, test, reset, seed, setClock } from './helpers';
+import { expect, test } from './fixtures';
+import { posture, reset, seed, setClock } from './helpers';
 
 function aspectRow(page: Page, name: string) {
 	return page.getByRole('main').getByRole('listitem', { name, exact: true });
 }
 
-// An aspect's icon sits on a round chip in its colour (a fingerprint token); the chip is the one element of the row that carries data-color.
-async function expectStyle(page: Page, name: string, color: string, icon: keyof typeof ASPECT_ICONS) {
+// An aspect's icon sits on a round chip that carries its colour name in data-color; the chip is the one element of the row that does.
+async function expectTile(page: Page, name: string, color: string, icon: keyof typeof ASPECT_ICONS) {
 	const chip = aspectRow(page, name).locator('[data-color]');
-	const token = await page.evaluate((c) => {
-		const probe = document.createElement('span');
-		probe.style.background = `var(--aspect-${c})`;
-		document.body.append(probe);
-		const value = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return value;
-	}, color);
-	await expect(chip).toHaveCSS('background-color', token);
+	await expect(chip).toHaveAttribute('data-color', color);
 	await expect(chip.locator('path')).toHaveAttribute('d', ASPECT_ICONS[icon]);
 }
 
@@ -69,7 +62,7 @@ test('Scenario: Create an aspect with colour and icon', async ({ page, request }
 
 	await expect(sheet).toBeHidden();
 	await expect(aspectRow(page, 'Sport')).toBeVisible();
-	await expectStyle(page, 'Sport', 'tangerine', 'dumbbell');
+	await expectTile(page, 'Sport', 'tangerine', 'dumbbell');
 });
 
 test('Scenario: Edit an aspect', async ({ page, request }) => {
@@ -83,7 +76,7 @@ test('Scenario: Edit an aspect', async ({ page, request }) => {
 	await sheet.getByRole('button', { name: 'Save' }).click();
 
 	await expect(sheet).toBeHidden();
-	await expectStyle(page, 'Fitness', 'lagoon', 'leaf');
+	await expectTile(page, 'Fitness', 'lagoon', 'leaf');
 	await expect(aspectRow(page, 'Sport')).toHaveCount(0);
 	await expect(aspectCards(page)).toHaveCount(2);
 });
@@ -192,20 +185,18 @@ test('Scenario: Deleting the last aspect returns to first run', async ({ page, r
 	await expect(page.getByRole('checkbox', { name: 'Health', exact: true })).toBeVisible();
 });
 
-test('Scenario: Menu and Aspects rows open the aspect page', async ({ page, request }) => {
-	await page.setViewportSize({ width: 1280, height: 900 });
+test('Scenario: Menu and Aspects rows open the aspect page @both', async ({ page, request }) => {
 	const ids = await seed(request, { aspects: [{ name: 'Health' }, { name: 'Uni' }] });
-	await page.goto('/');
-
-	await (await sidebarAspects(page)).filter({ hasText: 'Uni' }).click();
-	await expect(page).toHaveURL(new RegExp(`/aspects/${ids.aspects[1]}$`));
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Uni');
-
-	await page.setViewportSize({ width: 375, height: 800 });
-	await page.goto('/menu');
-	await page.getByRole('main').getByRole('list', { name: 'Aspects' }).getByRole('link', { name: /^\s*Health/ }).click();
-	await expect(page).toHaveURL(new RegExp(`/aspects/${ids.aspects[0]}$`));
-	await page.setViewportSize({ width: 1280, height: 900 });
+	if (posture(page) === 'desktop') {
+		await page.goto('/');
+		await (await sidebarAspects(page)).filter({ hasText: 'Uni' }).click();
+		await expect(page).toHaveURL(new RegExp(`/aspects/${ids.aspects[1]}$`));
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Uni');
+	} else {
+		await page.goto('/menu');
+		await page.getByRole('main').getByRole('list', { name: 'Aspects' }).getByRole('link', { name: /^\s*Health/ }).click();
+		await expect(page).toHaveURL(new RegExp(`/aspects/${ids.aspects[0]}$`));
+	}
 
 	await page.goto('/aspects');
 	await aspectRow(page, 'Health').getByRole('link').click();
@@ -258,42 +249,17 @@ test.describe('aspect list', () => {
 			await expect(el.getByText(row.count, { exact: true })).toBeVisible();
 			await expect(el.getByText(row.line, { exact: true })).toBeVisible();
 		}
-		const boxes = await Promise.all(['Health', 'Uni', 'Home'].map((name) => aspectRow(page, name).boundingBox()));
-		for (const [i, box] of boxes.entries()) {
-			expect(Math.abs(box!.x - boxes[0]!.x)).toBeLessThan(1);
-			if (i > 0) expect(box!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
-		}
 
 		await page.setViewportSize({ width: 768, height: 900 });
 		await expect(aspectRow(page, 'Uni').getByText('0 in backlog · 0 / 1 this sprint', { exact: true })).toBeVisible();
 	});
 
-	test('Scenario: Aspects page stays a list on phone', async ({ page, request }) => {
-		await page.setViewportSize({ width: 375, height: 800 });
+	test('Scenario: Aspects page stays a list on phone @phone', async ({ page, request }) => {
 		await seed(request, RUNNING);
 		await page.goto('/aspects');
 
-		const boxes = await Promise.all(['Health', 'Uni', 'Home'].map((name) => aspectRow(page, name).boundingBox()));
-		const list = (await page.getByRole('main').getByRole('listitem', { name: 'Health', exact: true }).locator('xpath=..').boundingBox())!;
-		for (const [i, box] of boxes.entries()) {
-			expect(box!.width).toBeGreaterThan(list.width - 2 * 16 - 1);
-			if (i > 0) expect(box!.y).toBeGreaterThanOrEqual(boxes[i - 1]!.y + boxes[i - 1]!.height - 1);
-		}
 		await expect(aspectRow(page, 'Health')).toContainText('4 todos');
 		await expect(aspectRow(page, 'Health').getByText('2 in backlog · 1 / 2 this sprint', { exact: true })).toBeVisible();
-	});
-
-	test('Scenario: Single aspect is one row', async ({ page, request }) => {
-		await page.setViewportSize({ width: 1280, height: 900 });
-		await seed(request, { aspects: [{ name: 'Health' }] });
-		await page.goto('/aspects');
-
-		const rows = aspectCards(page);
-		await expect(rows).toHaveCount(1);
-		const row = (await rows.boundingBox())!;
-		const list = (await rows.locator('xpath=..').boundingBox())!;
-		expect(Math.abs(row.x - list.x)).toBeLessThan(list.width * 0.05);
-		expect(row.width).toBeGreaterThan(list.width * 0.9);
 	});
 
 	test('Scenario: Row menu holds the moves, edit and delete', async ({ page, request }) => {

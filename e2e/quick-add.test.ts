@@ -1,4 +1,5 @@
-import { aspectGroup, expect, openNewTodo, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { aspectGroup, openNewTodo, reset, seed, setClock, todoRow, todoRows } from './helpers';
 import { sprintList } from './sprint-locators';
 
 // Thursday 15 October 2026 in Berlin, inside the sprint of 12–18 October.
@@ -6,19 +7,17 @@ const THURSDAY = '2026-10-15T08:00:00Z';
 const SPRINT = { state: 'active', weekStart: '2026-10-12' } as const;
 const ASPECTS = [{ name: 'Health' }, { name: 'Home' }];
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, THURSDAY);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
 	await setClock(request, null);
 });
 
-test('Scenario: Plus on the phone adds a backlog todo', async ({ page, request }) => {
+test('Scenario: Plus on the phone adds a backlog todo @phone', async ({ page, request }) => {
 	await seed(request, { aspects: ASPECTS, sprint: SPRINT });
-	await page.setViewportSize({ width: 375, height: 812 });
 	await page.goto('/recurring');
 
 	const dialog = await openNewTodo(page);

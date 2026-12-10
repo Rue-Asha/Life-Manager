@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import { expect, openNewTodo, test, reset, seed, setClock, todoRow, todoRows, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { openNewTodo, reset, seed, setClock, todoRow, todoRows, type SeedInput } from './helpers';
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 const ASPECTS = [{ name: 'Health', color: 'sage', icon: 'heart' }, { name: 'Uni', color: 'lavender', icon: 'book' }] as const;
@@ -154,54 +154,5 @@ test.describe('class badge', () => {
 		const group = page.getByRole('main');
 		await expect(todoRows(group)).toHaveCount(1);
 		await expect(todoRows(group).getByRole('link')).toHaveCount(0);
-	});
-
-	test('Scenario: Class badge wraps under the title on a phone', async ({ page, request }) => {
-		await seed(request, {
-			...UNI,
-			todos: [{ title: 'A very long todo title that cannot possibly fit on one line of a phone screen', aspect: 1, class: 0 }]
-		});
-		await page.setViewportSize({ width: 375, height: 800 });
-		await page.goto('/backlog');
-		const row = todoRows(page);
-		const title = (await row.getByRole('button', { name: /^A very long todo title/ }).boundingBox())!;
-		const badge = (await row.getByRole('link', { name: 'Analysis' }).boundingBox())!;
-		expect(badge.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
-		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-	});
-
-	test('Scenario: Archived class todo edited via todos is rejected', async ({ page, request, baseURL }) => {
-		const { todos, aspects } = await seed(request, { ...UNI, todos: [{ title: 'Old lab report', aspect: 1, class: 2 }] });
-		const response = await request.post('/todos?/update', {
-			headers: { origin: baseURL!, 'x-sveltekit-action': 'true' },
-			form: { id: String(todos[0]), title: 'Renamed report', aspectId: String(aspects[1]), priority: '0' }
-		});
-		const result = await response.json();
-		expect(result.type).toBe('failure');
-		expect(result.status).toBe(409);
-		expect(result.data).toContain('archived');
-
-		await page.goto('/backlog');
-		await expect(todoRow(page, 'Old lab report')).toBeVisible();
-		await expect(todoRow(page, 'Renamed report')).toHaveCount(0);
-	});
-
-	test('Scenario: Deleting a single todo of an archived class is allowed', async ({ page, request, baseURL }) => {
-		const { todos } = await seed(request, {
-			...UNI,
-			todos: [
-				{ title: 'Old lab report', aspect: 1, class: 2 },
-				{ title: 'Old lab notes', aspect: 1, class: 2 }
-			]
-		});
-		const response = await request.post('/todos?/delete', {
-			headers: { origin: baseURL!, 'x-sveltekit-action': 'true' },
-			form: { id: String(todos[0]) }
-		});
-		expect((await response.json()).type).toBe('success');
-
-		await page.goto('/backlog');
-		await expect(todoRow(page, 'Old lab report')).toHaveCount(0);
-		await expect(todoRow(page, 'Old lab notes')).toBeVisible();
 	});
 });

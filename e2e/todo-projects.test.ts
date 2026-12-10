@@ -1,12 +1,12 @@
-import { expect, openNewTodo, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { openNewTodo, reset, seed, setClock, todoRow, todoRows } from './helpers';
 
 // Wednesday 7 October 2026 in Berlin; its sprint week starts Monday 5 October.
 const NOW = '2026-10-07T10:00:00Z';
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, NOW);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
@@ -153,20 +153,4 @@ test('Scenario: Unlinked todo shows no badge', async ({ page, request }) => {
 	await page.goto('/backlog');
 	await expect(todoRows(page)).toHaveCount(1);
 	await expect(todoRows(page).getByRole('link')).toHaveCount(0);
-});
-
-test('Scenario: Badge wraps under the title on a phone', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [...ASPECTS],
-		itAspect: 1,
-		projects: [{ name: 'Life Manager' }],
-		todos: [{ title: 'A very long todo title that cannot possibly fit on one line of a phone screen', aspect: 1, project: 0 }]
-	});
-	await page.setViewportSize({ width: 375, height: 800 });
-	await page.goto('/backlog');
-	const row = todoRows(page);
-	const title = (await row.getByRole('button', { name: /^A very long todo title/ }).boundingBox())!;
-	const badge = (await row.getByRole('link', { name: 'Life Manager' }).boundingBox())!;
-	expect(badge.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

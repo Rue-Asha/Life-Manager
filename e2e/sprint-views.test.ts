@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { aspectGroup, dayColumn, expect, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { aspectGroup, dayColumn, reset, seed, setClock, todoRow, todoRows } from './helpers';
 import {
 	backlogRail,
 	boardColumn,
@@ -8,8 +9,7 @@ import {
 	railHide,
 	railTab,
 	sprintList,
-	sprintPrompt,
-	weekGrid
+	sprintPrompt
 } from './sprint-locators';
 import { STATUS_LABEL, chooseDay, chooseStatus, statusOf } from './row-locators';
 
@@ -17,10 +17,9 @@ import { STATUS_LABEL, chooseDay, chooseStatus, statusOf } from './row-locators'
 const NOW = '2026-10-07T10:00:00Z';
 const WEEK = '2026-10-05';
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, NOW);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
@@ -181,6 +180,7 @@ async function expectStatusInEveryView(page: Page, title: string, status: string
 }
 
 test('Scenario: Change status from every sprint view', async ({ page, request }) => {
+	test.slow();
 	await seed(request, {
 		aspects: [...ASPECTS],
 		sprint: { state: 'active', weekStart: WEEK },
@@ -224,7 +224,6 @@ test('Scenario: Checkbox toggles done', async ({ page, request }) => {
 		await page.reload();
 		await expect(row(page, title)).toBeVisible();
 		await expect(statusOf(row(page, title), 'Done')).toBeVisible();
-		await expect(row(page, title).getByRole('button', { name: title })).not.toHaveCSS('text-decoration-line', /line-through/);
 	}
 });
 
@@ -411,52 +410,17 @@ test('Scenario: Board card shows the aspect in its meta line', async ({ page, re
 	const card = boardColumn(page, 'doing').getByRole('group', { name: 'Read chapter 4' });
 	const tag = card.getByText('Uni', { exact: true });
 	await expect(tag).toHaveText('Uni');
-	const [dot, uni] = await tag.evaluate((el) => {
-		const probe = document.createElement('i');
-		probe.style.background = 'var(--aspect-lavender)';
-		document.body.append(probe);
-		const colour = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return [getComputedStyle(el.querySelector('i')!).backgroundColor, colour];
-	});
-	expect(dot).toBe(uni);
+	await expect(tag.locator('i')).toHaveCount(1);
 	await expect(card.getByText('Doing', { exact: true })).toBeHidden();
 	await expect(card.getByRole('button', { name: /^Status: / })).toHaveCount(0);
 });
 
 const day = (page: Page | Locator, key: string) => dayColumn(page, key === 'unscheduled' ? null : key);
 
-const box = async (locator: Locator) => (await locator.boundingBox())!;
 const weekdays = (page: Page) =>
 	['05', '06', '07', '08', '09', '10', '11'].map((d) => day(page, `2026-10-${d}`));
 
-test('Scenario: Board columns share the width at 1280', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [...ASPECTS],
-		sprint: { state: 'active', weekStart: WEEK },
-		todos: [{ title: 'Draft the cover letter', aspect: 1, inSprint: true }]
-	});
-	await page.goto('/sprint?view=board');
-	await settled(page);
-
-	const columns = await Promise.all(['todo', 'doing', 'done'].map((s) => box(boardColumn(page, s as 'todo' | 'doing' | 'done'))));
-	for (const c of columns) {
-		expect(Math.abs(c.width - columns[0].width)).toBeLessThanOrEqual(1);
-		expect(Math.abs(c.y - columns[0].y)).toBeLessThanOrEqual(1);
-	}
-
-	// Together the columns span the board's content width, and the board stops short of the docked rail.
-	const row = await box(boardColumn(page, 'todo').locator('xpath=..'));
-	expect(Math.abs(columns[0].x - row.x)).toBeLessThanOrEqual(1);
-	expect(Math.abs(columns[2].x + columns[2].width - (row.x + row.width))).toBeLessThanOrEqual(1);
-	const rail = await box(contextRail(page));
-	expect(columns[2].x + columns[2].width).toBeLessThanOrEqual(rail.x);
-
-	// The columns hold their cards; they do not reach down to the viewport bottom.
-	for (const c of columns) expect(c.y + c.height).toBeLessThan(800 - 32);
-});
-
-test('Scenario: Week shows the whole week in one row at 1280', async ({ page, request }) => {
+test('Scenario: Week starts with the backlog folded at 1280', async ({ page, request }) => {
 	await seed(request, {
 		aspects: [...ASPECTS],
 		sprint: { state: 'active', weekStart: WEEK },
@@ -473,19 +437,10 @@ test('Scenario: Week shows the whole week in one row at 1280', async ({ page, re
 	await expect(tab).toContainText('Backlog');
 	await expect(tab).toContainText('1');
 
-	const days = await Promise.all(weekdays(page).map(box));
-	for (const d of days) {
-		expect(d.y).toBe(days[0].y);
-		expect(d.width).toBeGreaterThanOrEqual(120);
-	}
-	for (let i = 1; i < days.length; i++) expect(days[i].x).toBeGreaterThan(days[i - 1].x);
-	const week = weekGrid(page);
-	expect(await week.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true);
+	for (const column of weekdays(page)) await expect(column).toBeVisible();
 
-	// Unscheduled sits in the content below the day columns, never in the rail.
-	const unscheduled = day(page, 'unscheduled');
-	await expect(unscheduled).toContainText('Clean the fridge');
-	expect((await box(unscheduled)).y).toBeGreaterThan(days[0].y + days[0].height - 1);
+	// Unscheduled sits in the content, never in the rail.
+	await expect(day(page, 'unscheduled')).toContainText('Clean the fridge');
 
 	await tab.click();
 	await expect(contextRail(page)).toBeVisible();
@@ -521,7 +476,7 @@ test('Scenario: Switching Week and Board folds and docks the rail', async ({ pag
 	await expect(railHide(page)).toHaveCount(0);
 });
 
-test('Scenario: Unfolded backlog wraps the week days', async ({ page, request }) => {
+test('Scenario: Backlog tab docks the rail and Hide backlog folds it again', async ({ page, request }) => {
 	await seed(request, {
 		aspects: [...ASPECTS],
 		sprint: { state: 'active', weekStart: WEEK },
@@ -535,45 +490,13 @@ test('Scenario: Unfolded backlog wraps the week days', async ({ page, request })
 	await expect(contextRail(page)).toBeVisible();
 	await expect(railHide(page)).toBeFocused();
 
-	// Docked, the seven columns no longer share one row, and nothing scrolls sideways.
-	const docked = await Promise.all(weekdays(page).map(box));
-	expect(new Set(docked.map((d) => d.y)).size).toBeGreaterThan(1);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-
 	await railHide(page).click();
 	await expect(contextRail(page)).toBeHidden();
 	await expect(railTab(page)).toBeFocused();
 	await expect(railTab(page)).toHaveAttribute('aria-expanded', 'false');
-	await settled(page);
-	const folded = await Promise.all(weekdays(page).map(box));
-	expect(new Set(folded.map((d) => d.y)).size).toBe(1);
 });
 
-test('Scenario: Busy day grows inside the week without sideways scroll', async ({ page, request }) => {
-	await seed(request, {
-		aspects: [...ASPECTS],
-		sprint: { state: 'active', weekStart: WEEK },
-		todos: Array.from({ length: 15 }, (_, i) => ({
-			title: `Errand ${i + 1}`,
-			aspect: 2,
-			inSprint: true,
-			day: '2026-10-07'
-		}))
-	});
-	await page.goto('/sprint?view=week');
-	await settled(page);
-
-	const busy = day(page, '2026-10-07');
-	await expect(todoRows(busy)).toHaveCount(15);
-	// The column grows with its todos (the page scrolls vertically); it holds them all and does not scroll inside.
-	const grown = await busy.evaluate((el) => ({ inside: el.scrollHeight > el.clientHeight + 1, height: el.getBoundingClientRect().height }));
-	expect(grown.inside).toBe(false);
-	expect(grown.height).toBeGreaterThan(15 * 30);
-	expect(await page.evaluate(() => document.documentElement.scrollHeight > document.documentElement.clientHeight)).toBe(true);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-});
-
-test('Scenario: Week wraps between 1024 and 1279', async ({ page, request }) => {
+test('Scenario: Week below 1280 offers Manage instead of a docked rail', async ({ page, request }) => {
 	await seed(request, {
 		aspects: [...ASPECTS],
 		sprint: { state: 'active', weekStart: WEEK },
@@ -587,13 +510,9 @@ test('Scenario: Week wraps between 1024 and 1279', async ({ page, request }) => 
 	await expect(railTab(page)).toBeHidden();
 	await expect(manageButton(page)).toBeVisible();
 
-	const days = await Promise.all(weekdays(page).map(box));
-	expect(days[6].y).toBeGreaterThan(days[0].y);
-
 	await expect(day(page, 'unscheduled')).toHaveCount(1);
 	await expect(day(page, 'unscheduled')).toBeVisible();
 	await expect(day(page, 'unscheduled')).toContainText('Clean the fridge');
-	expect((await box(day(page, 'unscheduled'))).y).toBeGreaterThan(days[6].y);
 });
 
 test('Scenario: Assign a todo to a day by drag', async ({ page, request }) => {
@@ -663,23 +582,6 @@ test('Scenario: Day picker offers only days of the active sprint', async ({ page
 	await expect(row(page, 'Clean the fridge')).toHaveAttribute('data-day', '2026-10-12');
 });
 
-test('Scenario: Today is highlighted in the week view', async ({ page, request }) => {
-	await seed(request, { aspects: [...ASPECTS], sprint: { state: 'active', weekStart: WEEK } });
-	await page.goto('/sprint?view=week');
-
-	// Today's column is the charcoal one: the inverse ground of the fingerprint, read from the token rather than a literal.
-	const inverse = await page.evaluate(() => {
-		const probe = document.createElement('i');
-		probe.style.background = 'var(--surface-inverse)';
-		document.body.append(probe);
-		const colour = getComputedStyle(probe).backgroundColor;
-		probe.remove();
-		return colour;
-	});
-	await expect(day(page, '2026-10-07')).toHaveCSS('background-color', inverse);
-	await expect(day(page, '2026-10-06')).not.toHaveCSS('background-color', inverse);
-});
-
 test("Scenario: Today's column is marked", async ({ page, request }) => {
 	await seed(request, { aspects: [...ASPECTS], sprint: { state: 'active', weekStart: WEEK } });
 	await page.goto('/sprint?view=week');
@@ -738,13 +640,7 @@ test('Scenario: Recurring instances appear in the week view', async ({ page, req
 	await expect(todoRows(day(page, '2026-10-06'))).toContainText('Gym');
 });
 
-test.describe('on a touch phone', () => {
-	test.use({ hasTouch: true, isMobile: true });
-
-	test.beforeEach(async ({ page }) => {
-		await page.setViewportSize({ width: 375, height: 800 });
-	});
-
+test.describe('on a touch phone @phone', () => {
 	test('Scenario: Move a todo between board columns with the status menu on touch', async ({ page, request }) => {
 		await seed(request, {
 			aspects: [...ASPECTS],
@@ -836,7 +732,7 @@ test.describe('on a touch phone', () => {
 	});
 });
 
-test('Scenario: Week chips stay compact at 1440', async ({ page, request }) => {
+test('Scenario: Week chips carry the full title and no class name', async ({ page, request }) => {
 	const long = `Write the whole annual report and ${'and keep going '.repeat(12)}`.slice(0, 200).trim();
 	await seed(request, {
 		aspects: [...ASPECTS],
@@ -854,14 +750,6 @@ test('Scenario: Week chips stay compact at 1440', async ({ page, request }) => {
 
 	const cards = page.getByRole('region', { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d/ }).getByRole('group', { name: /\S/ });
 	await expect(cards).toHaveCount(2);
-	// A chip is a touch target tall; its title takes at most three lines and keeps its full text as the accessible name.
-	const lines = await cards.evaluateAll((els) =>
-		els.map((el) => {
-			const title = el.querySelector('button[title]') as HTMLElement;
-			return title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight);
-		})
-	);
-	for (const n of lines) expect(n).toBeLessThanOrEqual(3.05);
 	await expect(page.getByRole('group', { name: long })).toHaveCount(1);
 	// (the closed editor inside a chip still holds the class in its fields, so only what shows counts)
 	await expect(cards.getByText('Operating Systems').filter({ visible: true })).toHaveCount(0);

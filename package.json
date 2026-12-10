@@ -1,7 +1,7 @@
 {
 	"name": "life-manager",
 	"private": true,
-	"version": "0.11.0",
+	"version": "0.11.1",
 	"type": "module",
 	"engines": {
 		"node": ">=22.5"
@@ -17,19 +17,25 @@
 		"test:e2e": "playwright test --reporter=list",
 		"proof": "node scripts/fingerprint/check-slop.mjs && node scripts/fingerprint/check-drift.mjs && npm run check && npm run build && npm run test:unit",
 		"proof:full": "npm run proof && npm run test:e2e",
+		"coverage": "vitest run --coverage",
+		"coverage:e2e": "node scripts/e2e-coverage.mjs",
 		"package": "npm run build && node scripts/package.mjs"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@playwright/test": "^1.64.1",
 		"@sveltejs/adapter-node": "^6.0.0",
 		"@sveltejs/kit": "^3.1.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/node": "^26.6.6",
+		"@vitest/browser-playwright": "^5.1.0",
+		"@vitest/coverage-v8": "^5.1.0",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"typescript": "^6.0.3",
 		"vite": "^8.3.6",
-		"vitest": "^5.1.0"
+		"vitest": "^5.1.0",
+		"vitest-browser-svelte": "^3.1.0"
 	},
 	"dependencies": {
 		"marked": "^18.1.1"

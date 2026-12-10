@@ -1,0 +1,17 @@
+Scenario: Sync page renders every state
+Scenario: Re-login command can be copied
+Scenario: Never synced and no failed items
+Scenario: Many failed items wrap
+Scenario: A form post nudges a pass
+Scenario: Sync page shows state, last sync and pending count
+Scenario: Sync page lists failed items with their error
+Scenario: Re-login needed shows the login command and recovers after Sync now
+Scenario: Resync all re-pushes every item and recreates missing events
+Scenario: Sync off page names PROTON_CLI and shows no buttons
+Scenario: Planning a todo in the app creates its event
+Scenario: Editing, ticking done and unplanning a todo follow in Proton
+Scenario: Deleting a todo in the app deletes its event
+Scenario: Editing a rule in the app updates its series
+Scenario: Starting a sprint in the app moves the series
+Scenario: Setting an exam in the app creates its event
+Scenario: Due date syncs as a bundled event and done removes it

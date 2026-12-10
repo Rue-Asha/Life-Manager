@@ -1,4 +1,5 @@
-import { expect, test, reset, seed, setClock } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock } from './helpers';
 
 // Thursday 15 October 2026 in Berlin; the active sprint runs Monday 12 to Sunday 18 October.
 const NOW = '2026-10-15T10:00:00Z';

@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  ci:
+  checks:
     uses: ./.github/workflows/gate.yml
     with:
       runner: ${{ github.event_name == 'push' && '["ubuntu-24.04"]' || '["self-hosted","homelab-check"]' }}

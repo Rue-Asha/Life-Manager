@@ -12,7 +12,7 @@ Todos MUST NOT be creatable until at least one aspect exists. (S3)
 
 #### Scenario: First run shows onboarding
 - **WHEN** Rue opens any page and no aspects exist
-- **THEN** the onboarding screen is shown with the six presets, each with its colour and icon, and an "add custom" control
+- **THEN** the onboarding screen is shown with the six presets, each with its icon, and an "add custom" control
 - **proof:** e2e
 
 #### Scenario: Onboarding creates the chosen aspects
@@ -188,26 +188,23 @@ aspect keeps the order of the others. The reorder interaction itself (with a non
 - **proof:** unit
 
 #### Scenario: Pickers, backlog groups and the rule form follow the manual order
-- **WHEN** aspects Health, Uni, Job exist with a backlog todo each, are reordered to Job, Health, Uni through `/aspects?/reorder`, and Rue opens the backlog, the todo editor's aspect picker and the recurring rule form
-- **THEN** the backlog aspect groups, the todo editor's aspect options and the rule form's aspect options are each listed Job, Health, Uni
-- **proof:** e2e
+- **WHEN** aspects Health, Uni, Job exist with a backlog todo each, Rue moves Job up with "Move up" on the Aspects page (the order is now Health, Job, Uni), and then opens the backlog, the todo editor's aspect picker and the recurring rule form
+- **THEN** the backlog aspect groups, the todo editor's aspect options and the rule form's aspect options are each listed Health, Job, Uni
+- **proof:** e2e ("Scenario: Move up and Move down reorder the aspects")
 
 ### Requirement: Aspect list at every width
 The Aspects page SHALL show the aspects as one list at every width, as signed at gate 5: each row holds the drag handle (fine pointer from 1280 px), the aspect's icon tile in its colour, its name and its todo count ("No todos", "1 todo", "<n> todos"), a second line "<n> in backlog · <done> / <total> this sprint" (or "Not in this sprint") at every width, as the signed hi-fi draws it, and a "···" button "Actions for <name>" whose menu holds "Move up", "Move down", "Edit" and "Delete". A small key-facts card above the list holds the real counts (aspects, todos, in this sprint). A single aspect is one row. (S11, S16)
 
+**Reason**: Scenario dropped: "Single aspect is one row": it read bounding boxes only (the left edge and 90 % width of the list), geometry cut by S10; the list itself stays proven by the scenarios below.
+
 #### Scenario: Aspects page is one list with counts from 768
 - **WHEN** three aspects exist during a running sprint and Rue opens `/aspects` at 1280 px
-- **THEN** the aspects are rows in one column (every row's left edge lines up, no two rows share a top edge), each showing its icon tile, name, todo count and "<n> in backlog · <done> / <total> this sprint"
+- **THEN** the aspects are rows of one list, each showing its icon tile, name, todo count and "<n> in backlog · <done> / <total> this sprint"
 - **proof:** e2e
 
 #### Scenario: Aspects page stays a list on phone
 - **WHEN** Rue opens `/aspects` at 375 px
 - **THEN** aspects are shown as a single-column list, one row per aspect, each with its name, its todo count and its backlog and sprint line
-- **proof:** e2e
-
-#### Scenario: Single aspect is one row
-- **WHEN** exactly one aspect exists and Rue opens `/aspects` at 1280 px
-- **THEN** one row is shown, aligned to the left edge of the list
 - **proof:** e2e
 
 #### Scenario: Row menu holds the moves, edit and delete
@@ -259,12 +256,12 @@ The Aspects page SHALL show the aspects as one list at every width, as signed at
 #### Scenario: Delete with a move target
 - **WHEN** Uni has 3 todos and Rue deletes it, picking Job as the target
 - **THEN** the dialog confirms with "Move 3 and delete", and afterwards the three todos belong to Job
-- **proof:** e2e
+- **proof:** e2e; component ("Scenario: Delete with a move target (the dialog)")
 
 #### Scenario: Delete an empty aspect needs no target
 - **WHEN** an aspect without todos or rules is deleted
 - **THEN** the dialog shows no target choice and confirms with "Delete aspect"
-- **proof:** e2e
+- **proof:** e2e; component ("Scenario: Delete an empty aspect needs no target (the dialog)")
 
 #### Scenario: Deleting the last empty aspect goes to welcome
 - **WHEN** the only aspect has no todos or rules and Rue deletes it
@@ -282,7 +279,7 @@ The Aspects page SHALL show the aspects as one list at every width, as signed at
 #### Scenario: Empty aspect page
 - **WHEN** an aspect named Garden has no todos and its page is opened
 - **THEN** it reads "Nothing in Garden yet" and "Add a todo to start."
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Aspect without todos shows an empty state with quick add")
 
 #### Scenario: Unknown aspect shows Aspect not found
 - **WHEN** `/aspects/99999` is opened

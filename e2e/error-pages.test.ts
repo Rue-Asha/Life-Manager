@@ -1,4 +1,5 @@
-import { expect, test, reset, seed } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed } from './helpers';
 
 test.beforeEach(async ({ request }) => {
 	await reset(request);
@@ -18,16 +19,10 @@ async function expectNotFound(page: import('@playwright/test').Page, p: (typeof 
 	await expect(main.getByRole('heading', { level: 1 })).toHaveText(p.heading);
 	await expect(main.getByRole('link', { name: p.link, exact: true })).toHaveAttribute('href', p.href);
 	await expect(main.getByRole('link', { name: p.link, exact: true })).toBeVisible();
+	await expect(main.getByText(/doesn’t exist, or it was deleted\. Go back to/)).toBeVisible();
 	// Inside the app's frame: the navigation stays.
 	await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 }
-
-test('Scenario: Unknown detail ids show the 404 page', async ({ page }) => {
-	for (const p of PAGES) {
-		await expectNotFound(page, p);
-		await expect(page.getByRole('main').getByText(/doesn’t exist, or it was deleted\. Go back to/)).toBeVisible();
-	}
-});
 
 test('Scenario: Unknown aspect shows Aspect not found', async ({ page }) => {
 	await expectNotFound(page, PAGES[0]);

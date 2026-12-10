@@ -70,7 +70,7 @@ are grouped by aspect and sorted by priority (P1, P2, P3, none) then due date (e
 #### Scenario: Aspect filter narrows the backlog
 - **WHEN** the backlog holds todos in Health and Home and Rue picks Home in "Filter by aspect"
 - **THEN** the URL carries `?aspect=<home id>`, Home is `aria-current`, and only Home's todos are listed
-- **proof:** e2e
+- **proof:** e2e ("Scenario: Filter the backlog to one aspect")
 
 #### Scenario: Aspect groups collapse
 - **WHEN** Rue presses the Health group heading
@@ -88,8 +88,8 @@ are grouped by aspect and sorted by priority (P1, P2, P3, none) then due date (e
 - **proof:** e2e
 
 #### Scenario: Many aspects and long titles stay in the backlog layout
-- **WHEN** the backlog holds todos in 12 aspects, one titled with 200 characters, at 375 px and 1280 px
-- **THEN** the filter wraps or scrolls inside its own row, every group is listed, and the page does not scroll horizontally
+- **WHEN** the backlog holds todos in 12 aspects, one titled with 200 characters
+- **THEN** every group is listed and the 200-character todo is shown
 - **proof:** e2e
 
 #### Scenario: Add to sprint stays on the row, Plan a day is in its menu

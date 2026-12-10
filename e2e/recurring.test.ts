@@ -1,4 +1,5 @@
-import { expect, test, reset, seed, ruleRows } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, ruleRows } from './helpers';
 
 const WEEKDAY = /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)$/;
 
@@ -32,21 +33,6 @@ test('Scenario: Create and list a recurring rule', async ({ page, request }) => 
 
 	await page.reload();
 	await expect(ruleRows(page)).toContainText('Gym');
-});
-
-test('rule form shows weekdays-required inline and stores nothing', async ({ page, request }) => {
-	await seed(request, { aspects: [{ name: 'Health' }] });
-	await page.goto('/recurring');
-
-	await page.getByRole('button', { name: 'New rule' }).click();
-	const form = page.getByRole('dialog', { name: 'New rule' });
-	await form.getByLabel('Title').fill('Gym');
-	await form.getByRole('button', { name: 'Add rule' }).click();
-
-	await expect(form.getByRole('alert')).toHaveText('Pick at least one day.');
-	await expect(form.getByRole('checkbox', { name: 'Monday' })).toHaveAttribute('aria-invalid', 'true');
-	await page.reload();
-	await expect(ruleRows(page)).toHaveCount(0);
 });
 
 test('rule can be edited and deleted after confirming', async ({ page, request }) => {

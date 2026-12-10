@@ -17,3 +17,7 @@ data/
 graphify-out/.graphify_labels.pending.json
 graphify-out/20*/
 graphify-out/cache/hook_sessions/
+.vitest/
+coverage/
+coverage-e2e/
+.coverage-build/

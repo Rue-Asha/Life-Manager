@@ -1,4 +1,5 @@
-import { expect, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, todoRow, todoRows } from './helpers';
 import { chooseDay } from './row-locators';
 
 // Wednesday 7 October 2026 in Berlin; the active sprint runs Monday 5 to Sunday 11 October.
@@ -13,7 +14,7 @@ test.afterAll(async ({ request }) => {
 	await setClock(request, null);
 });
 
-test('Scenario: Linked todo moves through the project\'s groups', async ({ page, request }) => {
+test('Scenario: Linked todo moves through the project\'s groups @smoke', async ({ page, request }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	const { projects } = await seed(request, {
 		aspects: [{ name: 'Health' }, { name: 'IT' }],

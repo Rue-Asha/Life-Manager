@@ -1,4 +1,5 @@
-import { expect, test, reset, seed, setClock, fake, protonOn, protonPass } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, fake, protonOn, protonPass } from './helpers';
 import type { APIRequestContext, Page } from '@playwright/test';
 
 const NOW = '2026-10-07T10:00:00Z';

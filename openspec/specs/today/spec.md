@@ -15,7 +15,7 @@ names each todo's aspect. The key-facts card comes first, below the review-requi
 #### Scenario: Today shows today's sprint todos and overdue todos
 - **WHEN** Rue opens `/` with one sprint todo on today, one on tomorrow, and one backlog todo due yesterday
 - **THEN** Today lists the first under its aspect and the overdue one in the "Overdue" group with its aspect named, and not the one on tomorrow
-- **proof:** e2e
+- **proof:** unit (the Today load; the rows render in "Scenario: Overdue todos outside the sprint offer the sprint instead of a checkbox")
 
 #### Scenario: Overdue means due before today and not done
 - **WHEN** overdue todos are listed for a given day
@@ -29,7 +29,7 @@ names each todo's aspect. The key-facts card comes first, below the review-requi
 
 #### Scenario: Status toggle on Today
 - **WHEN** Rue ticks a todo's checkbox on Today
-- **THEN** its status is Done and it stays visible, muted and not struck through
+- **THEN** its status is Done and it stays visible
 - **proof:** e2e
 
 #### Scenario: Overdue todos outside the sprint offer the sprint instead of a checkbox
@@ -75,12 +75,12 @@ names each todo's aspect. The key-facts card comes first, below the review-requi
 #### Scenario: Planned-today backlog todo shows on Today between sprints
 - **WHEN** it is the Sunday after the review was closed and a backlog todo is planned for today with 18:00
 - **THEN** Today lists it once under its aspect, and the summary header counts it
-- **proof:** e2e
+- **proof:** unit (the Today load; the summary counts a due-today row in "Scenario: Header without a sprint shows only the count")
 
 #### Scenario: Backlog todos due today are listed only when today is not a sprint day
 - **WHEN** a backlog todo is due today, once while an active sprint has today among its days and once while it has not (or no sprint exists)
 - **THEN** Today does not list it on the sprint day and lists it under its aspect otherwise
-- **proof:** e2e
+- **proof:** unit (the Today load; the row renders in "Scenario: Due-today backlog todos offer the sprint instead of a checkbox")
 
 #### Scenario: Due-today backlog todos offer the sprint instead of a checkbox
 - **WHEN** Today lists a backlog todo due today while a sprint is active, and again while no sprint is active
@@ -95,17 +95,17 @@ names each todo's aspect. The key-facts card comes first, below the review-requi
 #### Scenario: Today without an active sprint prompts to plan
 - **WHEN** no sprint is active and no review is pending
 - **THEN** Today shows a prompt linking to planning
-- **proof:** e2e
+- **proof:** unit (the Today load's phase; the prompt link renders in "Scenario: Quick add is shown in every Today state")
 
 #### Scenario: Today with a pending review prompts to review
 - **WHEN** the active sprint's review is available or required
 - **THEN** Today shows a prompt linking to the review
-- **proof:** e2e
+- **proof:** unit (the Today load's phase; the prompt links render in "Scenario: Quick add is shown in every Today state")
 
 #### Scenario: Nothing today shows a calm empty state
 - **WHEN** a sprint is active but no todo is on today and none is overdue or due today
 - **THEN** Today shows a calm empty state linking to the week view
-- **proof:** e2e
+- **proof:** unit (the Today load; the empty copy renders in "Scenario: Today empty copy per phase")
 
 #### Scenario: Sunday after the review prompts to plan next week
 - **WHEN** it is Sunday and that week's review has been closed
@@ -142,9 +142,11 @@ colour. Without an active sprint the header shows only the number. The header is
 ### Requirement: Today on the fingerprint
 Today SHALL render on the fingerprint with its summary, the phase prompt, the Overdue group, the aspect groups, sprint progress and due backlog items with "Add to sprint", in every phase (none, planning, running, review-available, review-required, Sunday after the review), each with its contract empty copy. Long titles SHALL wrap or clamp inside their row with the full title as the row's accessible name; many aspects and many overdue todos SHALL stay readable without horizontal scroll. (S8)
 
+**Reason**: Scenario reworded: "Long titles stay inside their rows on Today" became "Long titles keep their full text on Today"; the `scrollWidth` fit is geometry cut by S10, sideways scroll is in the layout smoke.
+
 #### Scenario: Today renders every phase on the fingerprint
-- **WHEN** `/` is opened in the phases none, planning, running, review-available and review-required at 375 px and at 1280 px
-- **THEN** each shows its phase prompt link ("Plan your week", "Continue planning", none, "Review it", "Review the sprint") and the page sits in the fingerprint frame with no horizontal scroll
+- **WHEN** `/` is opened in the phases none, planning, running, review-available and review-required
+- **THEN** each shows its phase prompt link ("Plan your week", "Continue planning", none, "Review it", "Review the sprint") and the page sits in the fingerprint frame
 - **proof:** e2e
 
 #### Scenario: Today empty copy per phase
@@ -153,13 +155,13 @@ Today SHALL render on the fingerprint with its summary, the phase prompt, the Ov
 - **proof:** e2e
 
 #### Scenario: Many aspects and many overdue todos stay readable
-- **WHEN** Today holds todos in 12 aspects and 30 overdue todos at 375 px and at 1280 px
-- **THEN** every aspect group and the Overdue group with "30" are listed, and the page does not scroll horizontally
+- **WHEN** Today holds todos in 12 aspects and 30 overdue todos
+- **THEN** every aspect group and the Overdue group with "30" are listed
 - **proof:** e2e
 
-#### Scenario: Long titles stay inside their rows on Today
-- **WHEN** a todo titled with 200 characters and one with an unbroken 60-character word are on today at 375 px
-- **THEN** both rows stay inside the card (scrollWidth <= clientWidth) and each row's accessible name holds the full title
+#### Scenario: Long titles keep their full text on Today
+- **WHEN** a todo titled with 200 characters and one with an unbroken 60-character word are on today
+- **THEN** each row's accessible name holds the full title
 - **proof:** e2e
 
 #### Scenario: Review required blocks with the review prompt

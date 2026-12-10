@@ -1,0 +1,16 @@
+Scenario: No horizontal page scroll from 320 to 1920
+Scenario: Reduced motion removes movement
+Scenario: Contract strings stay
+Scenario: Opening and closing an overlay keeps the scroll position
+Scenario: Focusing a bar control keeps the scroll position
+Scenario: A row title only takes clicks inside its own row
+Scenario: Core pages do not scroll sideways
+Scenario: Core pages have no serious accessibility violations
+Scenario: Undo toast is announced without taking focus
+Scenario: Empty states render the contract copy
+Scenario: Every dialog traps focus and returns it
+Scenario: Confirmation dialogs keep their copy
+Scenario: Unknown project shows Project not found
+Scenario: Unknown class shows Class not found
+Scenario: Icon files are served
+Scenario: Head carries the icon links

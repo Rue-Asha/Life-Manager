@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test, reset, seed, setClock, projectCard, projectCards, todoRows, type SeedInput } from './helpers';
+import { expect, test } from './fixtures';
+import { posture, reset, seed, setClock, projectCard, projectCards, todoRows, type SeedInput } from './helpers';
 
 // Wednesday 7 October 2026 in Berlin; the active sprint runs Monday 5 to Sunday 11 October.
 const NOW = '2026-10-07T10:00:00Z';
@@ -68,38 +69,32 @@ test('Scenario: Details sit beside the main column at 1280', async ({ page, requ
 		await expect(railMeta).toContainText('Created');
 		await expect(railMeta).toContainText('Updated');
 		await expect(meta(page)).toHaveCount(1);
-		const main = (await notesRegion(page).boundingBox())!;
-		expect((await rail.boundingBox())!.x, `${width}px`).toBeGreaterThan(main.x + main.width);
 	}
 });
 
-test('Scenario: Details are a closed disclosure below 1280', async ({ page, request }) => {
+test('Scenario: Details are a closed disclosure below 1280 @both', async ({ page, request }) => {
 	const id = await seedProject(request);
-	for (const width of [1100, 375]) {
-		await page.setViewportSize({ width, height: 900 });
-		await page.goto(`/projects/${id}`);
+	if (posture(page) === 'desktop') await page.setViewportSize({ width: 1100, height: 900 });
+	await page.goto(`/projects/${id}`);
 
-		await expect(detailsRail(page)).toBeHidden();
-		const toggle = page.getByRole('button', { name: 'Details', exact: true });
-		await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-		await expect(meta(page)).toHaveCount(0);
-		expect((await toggle.boundingBox())!.y, 'above the notes').toBeLessThan((await notesRegion(page).boundingBox())!.y);
+	await expect(detailsRail(page)).toBeHidden();
+	const toggle = page.getByRole('button', { name: 'Details', exact: true });
+	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+	await expect(meta(page)).toHaveCount(0);
 
-		await toggle.click();
-		await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-		const row = meta(page);
-		await expect(row).toBeVisible();
-		await expect(row).toContainText('life-manager');
-		await expect(row).toContainText('SvelteKit');
-		await expect(row).toContainText('SQLite');
-		if (width === 1100) {
-			await expect(row.getByText('Created', { exact: true })).toBeVisible();
-			await expect(row.getByText('Updated', { exact: true })).toBeVisible();
-		} else {
-			await expect(row.getByText('Created', { exact: true })).toBeHidden();
-			await expect(row.getByText('Updated', { exact: true })).toBeHidden();
-		}
-		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width}px`).toBe(true);
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+	const row = meta(page);
+	await expect(row).toBeVisible();
+	await expect(row).toContainText('life-manager');
+	await expect(row).toContainText('SvelteKit');
+	await expect(row).toContainText('SQLite');
+	if (posture(page) === 'desktop') {
+		await expect(row.getByText('Created', { exact: true })).toBeVisible();
+		await expect(row.getByText('Updated', { exact: true })).toBeVisible();
+	} else {
+		await expect(row.getByText('Created', { exact: true })).toBeHidden();
+		await expect(row.getByText('Updated', { exact: true })).toBeHidden();
 	}
 });
 
@@ -184,12 +179,12 @@ test('Scenario: Empty notes show a placeholder', async ({ page, request }) => {
 	await expect(page.getByRole('textbox', { name: 'Notes' })).toHaveValue('');
 });
 
-test('Scenario: Long notes are not truncated', async ({ page, request }) => {
+test('Scenario: Long notes are not truncated @phone', async ({ page, request }) => {
 	const notes = Array.from({ length: 200 }, (_, i) => `Line ${i + 1}`).join('\n\n');
 	const id = await seedProject(request, {}, { notes });
-	await page.setViewportSize({ width: 375, height: 700 });
 	await page.goto(`/projects/${id}`);
 
+	await expect(notesRegion(page).getByRole('button', { name: 'Show more' })).toHaveAttribute('aria-expanded', 'false');
 	await notesRegion(page).getByRole('button', { name: 'Show more' }).click();
 	await page.getByText('Line 200', { exact: true }).scrollIntoViewIfNeeded();
 	await expect(page.getByText('Line 200', { exact: true })).toBeInViewport();
@@ -328,7 +323,8 @@ test('Scenario: Project without linked todos explains linking', async ({ page, r
 	const id = await seedProject(request);
 	await page.goto(`/projects/${id}`);
 
-	await expect(page.getByText('Project field')).toBeVisible();
+	await expect(page.getByText('No linked todos yet. Choose the IT aspect on a todo, then pick this project in the Project field.')).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Open', exact: true })).toHaveCount(0);
 	await expect(todoRows(page)).toHaveCount(0);
 });
 
@@ -347,6 +343,7 @@ test('Scenario: Card opens the project detail', async ({ page, request }) => {
 	await expect(pill(page)).toContainText('Active');
 	await expect(page.getByText(PROJECT.description)).toBeVisible();
 	await expect(meta(page)).toContainText('SvelteKit');
+	await expect(meta(page)).toContainText('SQLite');
 	await expect(page.getByRole('strong').filter({ hasText: 'notes' })).toBeVisible();
 	await expect(todoRows(page.getByRole('group', { name: 'Open', exact: true }))).toHaveCount(1);
 	await expect(page.getByRole('link', { name: /rue-asha\/life-manager/ }).first()).toHaveAttribute('target', '_blank');

@@ -1,13 +1,13 @@
-import { expect, test, reset, seed, setClock, ruleRow, todoRow } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, ruleRow, todoRow } from './helpers';
 import { sprintList } from './sprint-locators';
 
 // Wednesday 7 October 2026 in Berlin; the target week runs Monday 5 to Sunday 11 October.
 const NOW = '2026-10-07T10:00:00Z';
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, NOW);
-	await page.setViewportSize({ width: 1280, height: 800 });
 	await seed(request, {
 		aspects: [
 			{ name: 'Health', color: 'sage', icon: 'heart' },
@@ -60,6 +60,10 @@ test('Scenario: Rule class fields appear only for the Uni aspect', async ({ page
 	await form.getByRole('radio', { name: 'Uni' }).check();
 	await expect(form.getByLabel('Class')).toBeVisible();
 	await expect(form.getByLabel('Type')).toBeVisible();
+
+	await form.getByRole('radio', { name: 'Health' }).check();
+	await expect(form.getByLabel('Class')).toHaveCount(0);
+	await expect(form.getByLabel('Type')).toHaveCount(0);
 });
 
 test('Scenario: Editing a rule of an archived class keeps its class', async ({ page, request }) => {

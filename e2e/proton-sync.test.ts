@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import type { ProtonOp } from '../src/lib/server/proton/types';
-import { expect, test, reset, seed, setClock, fake, protonOn, protonPass, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { reset, seed, setClock, fake, protonOn, protonPass, todoRow, todoRows } from './helpers';
 import { sprintList } from './sprint-locators';
 import { chooseStatus, statusOf } from './row-locators';
 
@@ -10,10 +10,9 @@ const WEEK = '2026-10-12';
 const HEALTH = { name: 'Health', color: 'sage', icon: 'heart' } as const;
 const UNI = { name: 'Uni', color: 'lavender', icon: 'cap' } as const;
 
-test.beforeEach(async ({ request, page }) => {
+test.beforeEach(async ({ request }) => {
 	await reset(request);
 	await setClock(request, WEDNESDAY);
-	await page.setViewportSize({ width: 1280, height: 800 });
 });
 
 test.afterAll(async ({ request }) => {
@@ -22,12 +21,11 @@ test.afterAll(async ({ request }) => {
 
 const editor = (page: Page) => page.getByRole('form', { name: 'Edit todo' });
 const row = todoRow;
-const mark = () => fake().calls().length;
-const delta = (from: number) => fake().calls().slice(from);
-const ops = (from: number): ProtonOp[] => delta(from).map((c) => c.op!);
-function byKind<K extends ProtonOp['kind']>(list: ProtonOp[], kind: K): Extract<ProtonOp, { kind: K }>[] {
-	return list.filter((o): o is Extract<ProtonOp, { kind: K }> => o.kind === kind);
-}
+// What Proton holds after a pass: each event with the name of its calendar. The calls behind it are proven by the unit tests in src/lib/server/proton.
+const events = () => {
+	const { calendars, events } = fake().state();
+	return Object.values(events).map((event) => ({ calendar: calendars[event.calendarId].name, ...event.spec }));
+};
 const onlyRef = () => Object.keys(fake().state().events)[0];
 
 async function openTodo(page: Page, title: string) {
@@ -38,7 +36,6 @@ async function openTodo(page: Page, title: string) {
 test('Scenario: Planning a todo in the app creates its event', async ({ page, request }) => {
 	await seed(request, { aspects: [HEALTH], todos: [{ title: 'Dentist', aspect: 0 }] });
 	await protonOn(request);
-	const m = mark();
 
 	await page.goto('/backlog');
 	await expect(page.getByRole('heading', { level: 1, name: 'Backlog' })).toBeVisible();
@@ -50,15 +47,7 @@ test('Scenario: Planning a todo in the app creates its event', async ({ page, re
 	await expect(editor(page)).toHaveCount(0);
 
 	await protonPass(request);
-	expect(ops(m).map((o) => o.kind)).toEqual(['calendar.create', 'event.create']);
-	expect(byKind(ops(m), 'calendar.create')[0].name).toBe('Health');
-	const [create] = byKind(ops(m), 'event.create');
-	expect(create.spec).toMatchObject({ title: 'Dentist', date: '2026-10-16', start: '18:00', end: '19:30' });
-	const argv = delta(m).at(-1)!.argv!;
-	expect(argv).toContain('Dentist');
-	expect(argv).toContain('2026-10-16T18:00');
-	expect(argv).toContain('2026-10-16T19:30');
-	expect(argv[argv.indexOf('--zone') + 1]).toBe('Europe/Berlin');
+	expect(events()).toMatchObject([{ calendar: 'Health', title: 'Dentist', date: '2026-10-16', start: '18:00', end: '19:30' }]);
 });
 
 test('Scenario: Editing, ticking done and unplanning a todo follow in Proton', async ({ page, request }) => {
@@ -70,7 +59,6 @@ test('Scenario: Editing, ticking done and unplanning a todo follow in Proton', a
 	await protonOn(request);
 	await protonPass(request);
 	const eventRef = onlyRef();
-	const m = mark();
 
 	await page.goto('/sprint');
 	await expect(todoRows(sprintList(page))).toHaveCount(1);
@@ -80,31 +68,28 @@ test('Scenario: Editing, ticking done and unplanning a todo follow in Proton', a
 	await expect(editor(page)).toHaveCount(0);
 	await expect(row(page, 'Dentist check-up')).toBeVisible();
 	await protonPass(request);
+	expect(Object.keys(fake().state().events)).toEqual([eventRef]);
+	expect(events()).toMatchObject([{ title: 'Dentist check-up' }]);
 
 	await chooseStatus(page, row(page, 'Dentist check-up'), 'Done');
 	await expect(statusOf(row(page, 'Dentist check-up'), 'Done')).toBeVisible();
 	await protonPass(request);
+	expect(Object.keys(fake().state().events)).toEqual([eventRef]);
+	expect(events()).toMatchObject([{ title: '✓ Dentist check-up' }]);
 
 	await openTodo(page, 'Dentist check-up');
 	await editor(page).getByLabel('Planned', { exact: true }).fill('');
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(editor(page)).toHaveCount(0);
 	await protonPass(request);
-
-	const list = ops(m);
-	expect(list.map((o) => o.kind)).toEqual(['event.update', 'event.update', 'event.delete']);
-	const [first, second] = byKind(list, 'event.update');
-	expect(first).toMatchObject({ ref: eventRef, spec: { title: 'Dentist check-up' } });
-	expect(second).toMatchObject({ ref: eventRef, spec: { title: '✓ Dentist check-up' } });
-	expect(byKind(list, 'event.delete')[0].ref).toBe(eventRef);
+	expect(events()).toEqual([]);
 });
 
 test('Scenario: Deleting a todo in the app deletes its event', async ({ page, request }) => {
 	await seed(request, { aspects: [HEALTH], todos: [{ title: 'Dentist', aspect: 0, day: '2026-10-16' }] });
 	await protonOn(request);
 	await protonPass(request);
-	const eventRef = onlyRef();
-	const m = mark();
+	expect(events()).toHaveLength(1);
 
 	await page.goto('/backlog');
 	await expect(page.getByRole('heading', { level: 1, name: 'Backlog' })).toBeVisible();
@@ -114,8 +99,7 @@ test('Scenario: Deleting a todo in the app deletes its event', async ({ page, re
 	await expect(row(page, 'Dentist')).toHaveCount(0);
 	await protonPass(request);
 
-	expect(ops(m)).toEqual([{ kind: 'event.delete', ref: eventRef }]);
-	expect(delta(m)[0].argv).toContain('--yes');
+	expect(events()).toEqual([]);
 });
 
 test('Scenario: Editing a rule in the app updates its series', async ({ page, request }) => {
@@ -126,7 +110,6 @@ test('Scenario: Editing a rule in the app updates its series', async ({ page, re
 	await protonOn(request);
 	await protonPass(request);
 	const seriesRef = onlyRef();
-	const m = mark();
 
 	await page.goto('/recurring');
 	await page.getByRole('button', { name: /Gym/ }).click();
@@ -143,11 +126,8 @@ test('Scenario: Editing a rule in the app updates its series', async ({ page, re
 	).toBeVisible();
 	await protonPass(request);
 
-	expect(ops(m).map((o) => o.kind)).toEqual(['event.update']);
-	expect(byKind(ops(m), 'event.update')[0]).toMatchObject({
-		ref: seriesRef,
-		spec: { title: 'Gym', start: '07:00', end: '08:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,TH' }
-	});
+	expect(Object.keys(fake().state().events)).toEqual([seriesRef]);
+	expect(events()).toMatchObject([{ title: 'Gym', start: '07:00', end: '08:00', rrule: 'FREQ=WEEKLY;BYDAY=MO,TH' }]);
 });
 
 test('Scenario: Starting a sprint in the app moves the series', async ({ page, request }) => {
@@ -158,8 +138,7 @@ test('Scenario: Starting a sprint in the app moves the series', async ({ page, r
 	await protonOn(request);
 	await protonPass(request);
 	const seriesRef = onlyRef();
-	expect(Object.values(fake().state().events)[0].spec.date).toBe('2026-10-15');
-	const m = mark();
+	expect(fake().state().events[seriesRef].spec.date).toBe('2026-10-15');
 
 	await page.goto('/sprint/plan');
 	await page.getByRole('button', { name: /^Start sprint/ }).click();
@@ -169,11 +148,8 @@ test('Scenario: Starting a sprint in the app moves the series', async ({ page, r
 	const instances = await planned.count();
 	await protonPass(request);
 
-	const list = ops(m);
-	expect(byKind(list, 'event.update')).toHaveLength(1);
-	expect(byKind(list, 'event.create')).toHaveLength(instances);
-	expect(list).toHaveLength(1 + instances);
-	expect(byKind(list, 'event.update')[0]).toMatchObject({ ref: seriesRef, spec: { date: '2026-10-22' } });
+	expect(fake().state().events[seriesRef].spec.date).toBe('2026-10-22');
+	expect(Object.keys(fake().state().events)).toHaveLength(1 + instances);
 });
 
 test('Scenario: Setting an exam in the app creates its event', async ({ page, request }) => {
@@ -185,7 +161,6 @@ test('Scenario: Setting an exam in the app creates its event', async ({ page, re
 	});
 	await protonOn(request);
 	await protonPass(request);
-	const m = mark();
 
 	await page.goto(`/uni/classes/${classes[0]}`);
 	await page.getByRole('button', { name: 'Edit details' }).click();
@@ -196,14 +171,7 @@ test('Scenario: Setting an exam in the app creates its event', async ({ page, re
 	await expect(dialog).toBeHidden();
 	await protonPass(request);
 
-	expect(ops(m).map((o) => o.kind)).toEqual(['calendar.create', 'event.create']);
-	expect(byKind(ops(m), 'calendar.create')[0].name).toBe('Uni');
-	expect(byKind(ops(m), 'event.create')[0].spec).toMatchObject({
-		title: 'Exam · Analysis I',
-		date: '2026-11-03',
-		start: '09:00',
-		durationMin: 120
-	});
+	expect(events()).toMatchObject([{ calendar: 'Uni', title: 'Exam · Analysis I', date: '2026-11-03', start: '09:00', durationMin: 120 }]);
 });
 
 test('Scenario: Due date syncs as a bundled event and done removes it', async ({ page, request }) => {
@@ -213,7 +181,6 @@ test('Scenario: Due date syncs as a bundled event and done removes it', async ({
 		todos: [{ title: 'File taxes', aspect: 0, inSprint: true }]
 	});
 	await protonOn(request);
-	const m = mark();
 
 	await page.goto('/sprint');
 	await expect(todoRows(sprintList(page))).toHaveCount(1);
@@ -223,16 +190,10 @@ test('Scenario: Due date syncs as a bundled event and done removes it', async ({
 	await expect(editor(page)).toHaveCount(0);
 	await protonPass(request);
 
-	expect(ops(m).map((o) => o.kind)).toEqual(['calendar.create', 'event.create']);
-	const [create] = byKind(ops(m), 'event.create');
-	expect(create.spec).toMatchObject({ title: 'Due: File taxes', date: '2026-10-20', start: null, end: null });
-	expect(Object.keys(fake().state().events)).toEqual([onlyRef()]);
+	expect(events()).toMatchObject([{ calendar: 'Health', title: 'Due: File taxes', date: '2026-10-20', start: null, end: null }]);
 
-	const eventRef = onlyRef();
-	const m2 = mark();
 	await chooseStatus(page, row(page, 'File taxes'), 'Done');
 	await expect(statusOf(row(page, 'File taxes'), 'Done')).toBeVisible();
 	await protonPass(request);
-	expect(ops(m2)).toEqual([{ kind: 'event.delete', ref: eventRef }]);
-	expect(Object.keys(fake().state().events)).toEqual([]);
+	expect(events()).toEqual([]);
 });

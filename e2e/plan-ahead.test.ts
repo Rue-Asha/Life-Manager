@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { calendarCell, dayColumn, expect, test, reset, seed, setClock, todoRow, todoRows } from './helpers';
+import { expect, test } from './fixtures';
+import { calendarCell, dayColumn, reset, seed, setClock, todoRow, todoRows } from './helpers';
 
 // Wednesday 14 October 2026 in Berlin.
 const WEDNESDAY = '2026-10-14T10:00:00Z';

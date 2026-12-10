@@ -29,10 +29,19 @@ The first visit asks for your aspects; the database starts empty.
 
 `proof:full` starts the build on `$PORT` (default 4173) with a throwaway database under `.e2e/`;
 the runtime tests start their own servers on `$PORT + 1000`. Set `PORT` if those ports are taken.
+Each Playwright worker starts its own `node build` on `$PORT` plus its index (3 workers in CI, 2 locally), with its own
+database `.e2e/<port>.db`, so a run occupies `$PORT … $PORT + workers − 1`.
+Tests tagged `@nightly` (the viewport matrix) run in `nightly.yml` and in a local `proof:full`, not in the PR gate.
 Set `E2E_APP_DIR` to an unpacked release tarball to run the same e2e suite against it instead of
 the working tree's `build/`; CI does this on every PR.
 
+Coverage is evidence, not a gate, and neither command runs in CI: `npm run coverage` covers the unit and component
+tests, `npm run coverage:e2e -- e2e/<file>.test.ts` covers Playwright runs (it builds a sourcemapped copy first and writes `coverage-e2e/coverage-final.json`), and
+`node scripts/coverage-diff.mjs <e2e.json> <unit.json>` lists the lines only the first reaches.
+
 ## Releases
+
+How a release is cut, tagged and checked is in [`docs/release.md`](docs/release.md).
 
 Each [GitHub Release](https://github.com/Rue-Asha/Life-Manager/releases) carries
 `life-manager-<version>.tgz`: `build/`, `package.json` and the production `node_modules`, so it

@@ -1,0 +1,42 @@
+Scenario: Quick add creates a todo in the backlog
+Scenario: Todo created from a sprint view joins the active sprint
+Scenario: Todo created in a day column is assigned to that day
+Scenario: Past due date is allowed and shown overdue
+Scenario: Edit every field of a todo
+Scenario: Checklist items are added, renamed, toggled and deleted
+Scenario: Deleting a todo asks for confirmation
+Scenario: Quick add links a todo to a project
+Scenario: Project field appears only for the IT aspect
+Scenario: Project field lists projects that are not implemented
+Scenario: Project field is hidden without IT aspect or projects
+Scenario: Switching the aspect away drops the project
+Scenario: Linked todo shows the project badge
+Scenario: Unlinked todo shows no badge
+Scenario: Quick add links a todo to a class
+Scenario: Class field appears only for the Uni aspect
+Scenario: Class field lists classes of active semesters
+Scenario: Class field is hidden without Uni aspect or classes
+Scenario: Switching the aspect away drops class and type
+Scenario: Linked todo shows the class badge
+Scenario: Todo without class shows no class badge
+Scenario: Class detail rows show the type instead of the badge
+Scenario: Plan a backlog todo three weeks out with a slot
+Scenario: Editor clears the times with the date
+Scenario: Editor shows the past-date message
+Scenario: Archived class todo cannot be planned
+Regression: quick add on the backlog stores the planned day and slot
+Regression: quick add in a week day column stores the slot on that day
+Regression: the New todo dialog says where a planned day sends the todo
+Scenario: Retyping From after clearing it restores the slot length
+Regression: a cleared slot does not leak into the next quick add
+Scenario: Clearing the start clears the end in the editor
+Regression: the time row appears only once a day is planned
+Regression: Add time and the length chips set To
+Regression: moving From keeps the length of the slot
+Regression: From and To are typed in a browser without a time picker
+Scenario: Backlog and aspect rows show the planned date and slot
+Scenario: Unplanned row shows only its due label
+Scenario: Archived class todo deletes from the row
+Scenario: Editor shows every field and saves
+Scenario: Link fields follow the aspect
+Scenario: Archived class todo opens read-only

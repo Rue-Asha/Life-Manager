@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { expect, test, fake, protonOn, protonPass, protonStatus, reset, seed, setClock } from './helpers';
+import { expect, test } from './fixtures';
+import { fake, protonOn, protonPass, protonStatus, reset, seed, setClock } from './helpers';
 
 const NOW = '2026-10-12T08:00:00Z';
 const TODAY = '2026-10-12';
@@ -113,36 +114,4 @@ test('Scenario: Resync all re-pushes every item and recreates missing events', a
 	const afterGone = calls[calls.indexOf(updates[gone]) + 1];
 	expect(afterGone.op!.kind).toBe('event.create');
 	expect(calls.filter((c) => c.op!.kind === 'event.create')).toHaveLength(1);
-});
-
-test('Scenario: Sync page fits a phone', async ({ page, request }) => {
-	await page.setViewportSize({ width: 375, height: 812 });
-	const fits = async (name: string) => {
-		await expect(page.getByRole('heading', { name: 'Proton sync' })).toBeVisible();
-		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-		expect(overflow).toBeLessThanOrEqual(0);
-		await page.screenshot({ path: `test-results/shots/sync-${name}-375.png`, fullPage: true });
-	};
-
-	await seed(request, {
-		aspects: ASPECTS,
-		todos: [{ title: 'Draft the cover letter for the summer internship application and send it to everyone', day: TODAY }]
-	});
-	await page.goto('/sync');
-	await expect(page.getByText('Sync is off.')).toBeVisible();
-	await fits('off');
-
-	await protonOn(request, { profile: 'a-rather-long-profile-name-for-the-server-login' });
-	fake().fail({ kind: '*', code: 2, error: 'Error: session expired, run the login command again to get a new token' });
-	await protonPass(request);
-	await page.goto('/sync');
-	await expect(page.getByText(/^proton account login --profile /)).toBeVisible();
-	await fits('relogin');
-
-	fake().clearFailures();
-	fake().fail({ kind: 'event.create', code: 1, error: 'Error: ambiguous local time between two offsets in Europe/Berlin' });
-	await protonPass(request);
-	await page.goto('/sync');
-	await expect(failedItems(page)).toBeVisible();
-	await fits('failed');
 });

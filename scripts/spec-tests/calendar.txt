@@ -1,0 +1,21 @@
+Scenario: Calendar opens on the current month
+Scenario: Month navigation and deep link
+Scenario: Invalid month parameter shows the current month
+Scenario: Calendar names the aspect and marks projections
+Scenario: Recurring rule with a slot shows in later months
+Scenario: Phone shows marks and the selected day's list
+Scenario: Selected day defaults to the 1st in another month
+Scenario: Wide cells show up to two titles
+Scenario: Day list follows the month below 1024
+Scenario: Empty month shows Nothing planned
+Scenario: Due todos show as marker and Due section
+Scenario: Deadline-only day shows Due without empty text
+Scenario: Todo entry opens the editor
+Scenario: Projected occurrence links to its rule
+Scenario: Exam links to its class
+Scenario: Todo edited from the calendar leaves its day
+Scenario: Phone shows marks and the day list below the month
+Scenario: Desktop shows titles in cells and a side day list
+Scenario: Calendar entries open the editor or their link
+Scenario: Busy day and empty day
+Scenario: Month starting on Sunday and today marked
