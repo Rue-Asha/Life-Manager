@@ -130,6 +130,8 @@ test.describe('scroll position @both', () => {
 	});
 
 	test('Scenario: Opening and closing an overlay keeps the scroll position', async ({ page }) => {
+		// three routes, each opened twice over worst-case data: ~10 s here, past the 30 s default on the CI runner
+		test.slow();
 		for (const path of ['/', '/sprint', '/backlog']) {
 			const before = await scrolled(page, path);
 			await main(page).getByRole('button', { name: 'New todo' }).click();
