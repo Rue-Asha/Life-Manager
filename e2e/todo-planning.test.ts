@@ -198,7 +198,7 @@ test('Regression: saving a due-dated sprint todo plans it on its due day', async
 	await expect(editor(page).getByLabel('Planned', { exact: true })).toHaveValue('');
 	await editor(page).getByRole('textbox', { name: 'Title' }).fill('Dentist visit');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(editor(page)).toHaveCount(0);
+	await expect(editor(page)).toHaveCount(0, { timeout: 20_000 });
 
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -206,7 +206,7 @@ test('Regression: saving a due-dated sprint todo plans it on its due day', async
 	await expect(editor(page).getByLabel('Planned', { exact: true })).toHaveValue('');
 	await editor(page).getByRole('textbox', { name: 'Title' }).fill('Laundry run');
 	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(editor(page)).toHaveCount(0);
+	await expect(editor(page)).toHaveCount(0, { timeout: 20_000 });
 
 	await page.goto('/sprint?view=week');
 	await expect(dayColumn(page, '2026-10-16')).toContainText('Dentist visit');

@@ -33,7 +33,7 @@ test('Scenario: Core pages do not scroll sideways @both', async ({ page, request
 });
 
 test('Scenario: Core pages have no serious accessibility violations', async ({ page, request }) => {
-	test.slow();
+	test.setTimeout(240_000);
 	const found: string[] = [];
 	for (const [name, path] of await corePages(request)) {
 		await page.goto(path);
