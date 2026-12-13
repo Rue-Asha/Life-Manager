@@ -62,10 +62,9 @@ To cut a release, bump `version` in `package.json` (and `package-lock.json` via
 git tag -a v<version> -m v<version> && git push origin v<version>
 ```
 
-The release workflow refuses a tag that doesn't match `package.json`, waits for the green CI push
-run on the tagged commit, and publishes that run's tarball, with its checksum and a
-build-provenance attestation. Tag soon after the merge: the tarball expires with the artifact
-retention, and if it has, `gh run rerun <id>` the push run and push the tag again.
+The release workflow refuses a tag that doesn't match `package.json` or isn't on `main`, then builds the
+tarball itself, boots it once (`/healthz` must answer 200), and only then publishes it with its checksum and a
+build-provenance attestation.
 
 ## Docker
 
