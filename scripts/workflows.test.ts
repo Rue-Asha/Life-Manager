@@ -191,7 +191,7 @@ test('Scenario: Local proof is unchanged', () => {
 	expect(scripts.proof).toBe(
 		'node scripts/fingerprint/check-slop.mjs && node scripts/fingerprint/check-drift.mjs && npm run check && npm run build && npm run test:unit'
 	);
-	expect(scripts['proof:full']).toBe('npm run proof && npm run test:e2e');
+	expect(scripts['proof:full']).toBe('npm run proof && npm run test:e2e -- --grep-invert @nightly');
 });
 
 test('Scenario: A red nightly uploads its report', () => {
