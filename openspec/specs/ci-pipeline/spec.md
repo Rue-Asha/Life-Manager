@@ -4,11 +4,11 @@
 TBD - created by archiving change ci-life-manager. Update Purpose after archive.
 ## Requirements
 ### Requirement: CI gate on every change to main
-`.github/workflows/ci.yml` (workflow `ci`) SHALL run on `pull_request` targeting `main` and on `push` to `main`, calling `.github/workflows/gate.yml` from its job `checks` on the `["self-hosted","homelab-check"]` runner for pull requests and on `ubuntu-24.04` for pushes to `main`, using the Node major from Homelab's `nodejs_version`. The gate's only job SHALL have id and name `build-and-test`, so the check is `checks / build-and-test` (shown as `ci / checks / build-and-test`); no job SHALL be named `ci`. The gate SHALL set `PORT=4500` for its e2e workers and run, in order: `npm ci`, `npm run check`, `npm run package`, `npm run test:unit`, the checksum check, and the e2e suite with `E2E_APP_DIR` pointing at the unpacked tarball, with `--reporter=list,html --grep-invert @nightly`; when a step fails it SHALL upload `playwright-report/` and `test-results/` as the `playwright-report` artifact, and it SHALL always upload the tarball and checksum as the `release-tarball` workflow artifact. The app SHALL be built exactly once per gate run (by `npm run package`), the gate SHALL NOT call `npm run proof`, and it SHALL define no checks of its own beyond calling these commands. The file names `ci.yml`, `gate.yml`, `release.yml`, the concurrency group prefix `ci-` and the artifact name `release-tarball` SHALL stay, so `release.yml` finds the push run by `--workflow ci.yml` unchanged. Every `uses:` SHALL be pinned to a full commit SHA with the version in a comment, `actions/checkout` SHALL use `persist-credentials: false`, and no step SHALL use a dependency cache. A PR's e2e step SHALL take at most 400 s at the median on the homelab runner.
+`.github/workflows/ci.yml` (workflow `ci`) SHALL run on `pull_request` targeting `main` only and never on `push`, calling `.github/workflows/gate.yml` from its job `checks`, which waits for the `pick` job and runs on the runner the picker chose (`needs: pick`, `if: ${{ !cancelled() }}`, falling back to `ubuntu-24.04`), with `actions/setup-node` pinned to the exact Node version `22.24.0`, no `container:`, and `npx playwright install chromium` without `--with-deps`. The gate's only job SHALL have id and name `build-and-test`, so the check is `checks / build-and-test` (shown as `ci / checks / build-and-test`); no job SHALL be named `ci`. The gate SHALL set `PORT=4500` for its e2e workers and run, in order: `npm ci`, `npm run check`, `npm run package`, `npm run test:unit`, the checksum check, and the e2e suite with `E2E_APP_DIR` pointing at the unpacked tarball, with `--reporter=list,html --grep-invert @nightly`; when a step fails it SHALL upload `playwright-report/` and `test-results/` as the `playwright-report` artifact, and it SHALL NOT upload the tarball: `release.yml` builds its own. The app SHALL be built exactly once per gate run (by `npm run package`), the gate SHALL NOT call `npm run proof`, and it SHALL define no checks of its own beyond calling these commands. The file names `ci.yml`, `gate.yml` and `release.yml` and the concurrency group prefix `ci-` SHALL stay. The fleet requirements `No CI workflow runs on push to main` and `The gate still tests the packaged tarball and uploads nothing for releases` in Homelab-Managment's change `ci-overhaul` (`ci-fleet`) hold the shared text. Every `uses:` SHALL be pinned to a full commit SHA with the version in a comment, `actions/checkout` SHALL use `persist-credentials: false`, and no step SHALL use a dependency cache. A PR's e2e step SHALL take at most 400 s at the median on the homelab runner.
 
 #### Scenario: A clean PR
 - **WHEN** a PR changes only code that passes every check
-- **THEN** the `checks / build-and-test` check is green and the run has a downloadable `life-manager-<version>.tgz` artifact
+- **THEN** the `checks / build-and-test` check is green
 - **proof:** manual (runs on GitHub Actions; the change's own PR checks are the evidence)
 
 #### Scenario: Lockfile out of sync
@@ -41,9 +41,14 @@ TBD - created by archiving change ci-life-manager. Update Purpose after archive.
 - **THEN** `ci.yml` is named `ci` and its job `checks` calls `./.github/workflows/gate.yml`, the gate's only job has id and name `build-and-test`, and no job is named `ci`
 - **proof:** unit
 
-#### Scenario: Release still finds the push run
-- **WHEN** `ci.yml`, `gate.yml` and `release.yml` are read
-- **THEN** the concurrency group still starts with `ci-`, the gate's `release-tarball` upload step has no `if:` condition, and `release.yml` still looks the run up with `--workflow ci.yml` and downloads `release-tarball`
+#### Scenario: CI triggers on pull requests only
+- **WHEN** `ci.yml` is read
+- **THEN** its `on:` has `pull_request` with `branches: [main]` and no `push`, and its concurrency group is `ci-${{ github.event.pull_request.number }}` with `cancel-in-progress: true`
+- **proof:** unit
+
+#### Scenario: The gate uploads no release tarball
+- **WHEN** `gate.yml` is read
+- **THEN** it runs `npm run package`, `sha256sum -c` and e2e with `E2E_APP_DIR`, and no step uploads an artifact named `release-tarball`
 - **proof:** unit
 
 #### Scenario: CI pins its e2e port
@@ -61,7 +66,7 @@ TBD - created by archiving change ci-life-manager. Update Purpose after archive.
 - **THEN** the report upload step's only condition is `failure()`, so a green run skips it, and no other step uploads `playwright-report/` or `test-results/`
 - **proof:** unit
 
-#### Scenario: PR and push runs skip nightly tests
+#### Scenario: PR runs skip nightly tests
 - **WHEN** `gate.yml` is read
 - **THEN** its e2e step runs the suite with `--grep-invert @nightly` and no other filter
 - **proof:** unit
@@ -82,30 +87,34 @@ TBD - created by archiving change ci-life-manager. Update Purpose after archive.
 - **proof:** manual (post-merge measurement over 5 PRs; read-only `gh run view` timings)
 
 ### Requirement: Shared security baseline
-CI SHALL call `Rue-Asha/ci/.github/workflows/security-baseline.yml` pinned to a full commit SHA, and the
-repo SHALL have a Dependabot config for `github-actions` that proposes bumps of every pinned SHA.
+CI SHALL call `Rue-Asha/ci/.github/workflows/security-baseline.yml` pinned to a full commit SHA, the same `ci` release as the picker (`# v1.3.0`), without a `needs: pick` and without a `runner` input: the baseline always runs on GitHub-hosted. The repo SHALL have one grouped monthly Dependabot entry for `github-actions` and none for `npm` (fleet requirement `Dependabot proposes action updates monthly and npm security fixes only`, scenario "One grouped monthly actions entry", in `scripts/workflows.test.ts`).
 
 #### Scenario: Baseline runs on a PR
 - **WHEN** a PR is opened
 - **THEN** the PR shows the baseline's workflow-lint, secret-scan and dependency-review checks
 - **proof:** manual (runs on GitHub Actions)
 
+#### Scenario: One grouped monthly actions entry
+- **WHEN** `.github/dependabot.yml` is read
+- **THEN** it has one `updates` entry for `github-actions`, `interval: monthly`, one group with `patterns: ["*"]`, and no `npm` entry
+- **proof:** unit ("Scenario: One grouped monthly actions entry" in `scripts/workflows.test.ts`)
+
 ### Requirement: Workflows follow the publishing controls
-Every workflow SHALL declare `permissions` with `contents: read` at the top level and widen it only on the job that needs it, SHALL pin third-party actions to full commit SHAs with the release in a trailing comment, and SHALL NOT trigger on `pull_request_target`. In `release.yml`, `check-tag` and `publish` MAY additionally hold `actions: read` to find the push run and download its artifact, and nothing broader than that.
+Every workflow SHALL declare `permissions` with `contents: read` at the top level and widen it only on the job that needs it, SHALL pin third-party actions to full commit SHAs with the release in a trailing comment, and SHALL NOT trigger on `pull_request_target`. In `release.yml`, no job SHALL hold `actions: read`; only the publishing job SHALL hold `contents: write`, `id-token: write`, `attestations: write` and `packages: write`.
 
 #### Scenario: Release job permissions
 - **WHEN** `release.yml` is inspected
 - **THEN** only the publishing job holds `contents: write`, `id-token: write` and `attestations: write`
 - **proof:** manual (enforced by the baseline's zizmor run; inspection is the evidence)
 
-#### Scenario: Release jobs read runs and nothing more
+#### Scenario: Release jobs hold no actions permission
 - **WHEN** `release.yml` is inspected
-- **THEN** `check-tag` holds `contents: read` and `actions: read`, and `publish` adds only `actions: read` to its existing grants
-- **proof:** manual (inspection of `release.yml`; `actionlint` clean and the baseline's zizmor run on the PR)
+- **THEN** no job holds `actions: read`
+- **proof:** unit ("Scenario: Release builds its own tarball" in `scripts/workflows.test.ts`)
 
 ### Requirement: CI is a required merge check
 `main` SHALL be protected by ruleset 24460686 so a PR cannot merge unless `checks / build-and-test` and the three
-`security-baseline / …` checks are green (integration 15368, strict). The required context `ci / ci` SHALL be swapped for
+`security-baseline / …` checks are green (integration 15368, strict). The `pick / pick` check the picker adds SHALL NOT be required. The required context `ci / ci` SHALL be swapped for
 `checks / build-and-test` right before this change merges, only after Rue's go and only once the change's PR shows
 `checks / build-and-test` green; a GET of the ruleset before and after the swap is the evidence.
 
@@ -119,6 +128,11 @@ Every workflow SHALL declare `permissions` with `contents: read` at the top leve
 - **THEN** its `required_status_checks` are `checks / build-and-test`, `security-baseline / workflow-lint`, `security-baseline / secret-scan` and `security-baseline / dependency-review`, each with integration 15368, and `ci / ci` is gone
 - **proof:** manual (live GitHub setting; GET before and after the swap in verification.md)
 
+#### Scenario: The pick check is not required
+- **WHEN** the ruleset's `required_status_checks` are read
+- **THEN** `pick / pick` is not among them, so a red or lost pick cannot block a merge
+- **proof:** manual (live GitHub setting; same GET as above)
+
 #### Scenario: No swap before the new check is green
 - **WHEN** the change's PR does not yet show `checks / build-and-test` green
 - **THEN** the ruleset is not changed and still requires `ci / ci`
@@ -130,52 +144,34 @@ Every workflow SHALL declare `permissions` with `contents: read` at the top leve
 - **proof:** manual (ship-time runbook in docs/release.md)
 
 ### Requirement: CI cancels superseded PR runs
-`ci.yml` SHALL declare a `concurrency` group keyed on the pull request number for `pull_request` events and on `github.sha` for `push` events, with `cancel-in-progress` true only for `pull_request`. A newer push to a PR SHALL cancel that PR's still-running check; runs for different PRs SHALL NOT cancel each other, and push runs on `main` SHALL NOT be cancelled.
+`ci.yml` SHALL declare the `concurrency` group `ci-${{ github.event.pull_request.number }}` with `cancel-in-progress: true`. A newer push to a PR SHALL cancel that PR's still-running check; runs for different PRs SHALL NOT cancel each other. There is no push run to protect.
 
 #### Scenario: Superseded PR run is cancelled
 - **WHEN** a second commit is pushed to a pull request branch while its `ci` run is still running
 - **THEN** the earlier run ends as cancelled and the new run starts
-- **proof:** manual (runs on GitHub; proven by pushing twice to the change's own PR)
+- **proof:** unit ("Scenario: CI triggers on pull requests only" asserts the group and `cancel-in-progress: true`); manual (proven by pushing twice to a PR)
 
 #### Scenario: Two PRs do not cancel each other
 - **WHEN** two different pull requests have a `ci` run in progress
 - **THEN** neither run is cancelled by the other
 - **proof:** manual (the concurrency group differs per PR number; read in `ci.yml`, `actionlint` clean)
 
-#### Scenario: Push runs on main are not cancelled
-- **WHEN** two commits land on `main` in quick succession
-- **THEN** both push runs complete, each in its own SHA-keyed group
-- **proof:** manual (the group key is `github.sha` and `cancel-in-progress` is false for push; read in `ci.yml`)
-
 #### Scenario: Required check name is stable
 - **WHEN** `ci.yml` runs
 - **THEN** the gate job is reported as `checks / build-and-test`, the context the ruleset requires
 - **proof:** unit ("Scenario: The check is named checks / build-and-test")
 
-### Requirement: CI picks its runner by event
-`ci.yml` SHALL pass `["ubuntu-24.04"]` as the gate's runner for `push` events and `["self-hosted","homelab-check"]` for `pull_request` events, so pushes to `main` do not queue behind PRs on the homelab runner and the tarball a release publishes is built on a GitHub-hosted runner. The `security-baseline` job SHALL stay unchanged.
-
-#### Scenario: Push to main runs on a GitHub-hosted runner
-- **WHEN** a commit is pushed to `main`
-- **THEN** the `build-and-test` job of its run reports the `ubuntu-24.04` runner and uploads `release-tarball`
-- **proof:** manual (runs on GitHub after merge; the run's job page shows the runner)
-
-#### Scenario: PR runs stay on the homelab runner
-- **WHEN** a pull request is opened or updated
-- **THEN** the `build-and-test` job runs on the `homelab-check` runner and the `security-baseline` jobs still run
-- **proof:** manual (runs on GitHub; the change's own PR run shows the runner)
-
 ### Requirement: Nightly e2e workflow
 `.github/workflows/nightly.yml` SHALL run on the cron `47 2 * * *` and on `workflow_dispatch` with `permissions: contents: read`,
-on `["self-hosted","homelab-check"]` with `PORT=4500`, in one job `nightly-e2e` that runs `npm ci`, installs Playwright
-Chromium, builds the app and runs every e2e test including `@nightly` with `--reporter=list,html`, and uploads
+with a `pick` job (the shared picker) and `PORT=4500`, in one check job `nightly-e2e` that waits for it (`needs: pick`, `if: ${{ !cancelled() }}`) and runs on the chosen runner (`${{ fromJSON(needs.pick.outputs.runner || '"ubuntu-24.04"') }}`), without a `container:`, with `actions/setup-node` on the exact Node version `22.24.0`, and runs `npm ci`, installs Playwright
+Chromium without `--with-deps`, builds the app and runs every e2e test including `@nightly` with `--reporter=list,html`, and uploads
 `playwright-report/` and `test-results/` when it fails. Its actions SHALL be pinned like the other workflows, with
 `persist-credentials: false` and no cache. A red nightly SHALL only show in the Actions tab: it opens no pull request or
 issue and blocks no PR.
 
 #### Scenario: Nightly runs every e2e test
 - **WHEN** `nightly.yml` is read
-- **THEN** it triggers on `schedule` (`47 2 * * *`) and `workflow_dispatch`, its one job `nightly-e2e` runs on `self-hosted` and `homelab-check`, and its e2e step has no `--grep` or `--grep-invert`
+- **THEN** it triggers on `schedule` (`47 2 * * *`) and `workflow_dispatch`, its check job `nightly-e2e` needs `pick` and runs on the picker's runner with the hosted fallback, and its e2e step has no `--grep` or `--grep-invert`
 - **proof:** unit
 
 #### Scenario: A red nightly uploads its report
@@ -185,7 +181,7 @@ issue and blocks no PR.
 
 #### Scenario: A red nightly opens nothing
 - **WHEN** `nightly.yml` is read
-- **THEN** its only permission is `contents: read` and no step calls `gh` or an action that opens a pull request or issue
+- **THEN** its workflow-level permission is `contents: read` only, the `pick` job adds `actions: read` for the picker, and  no step calls `gh` or an action that opens a pull request or issue
 - **proof:** unit
 
 #### Scenario: Nightly ran green once
@@ -194,13 +190,13 @@ issue and blocks no PR.
 - **proof:** manual (runs on GitHub; `gh workflow run nightly.yml --ref main` after the merge, result in the Actions tab)
 
 ### Requirement: Release runbook
-`docs/release.md` SHALL describe how a release is cut (bump the version in the change, merge, wait for the `ci` push
-run, tag `v<version>` on the merge commit, `release.yml` `check-tag` → `publish` → `bump`, artifact expiry after 90 days)
+`docs/release.md` SHALL describe how a release is cut (bump the version in the change, merge, tag `v<version>` on the merge commit,
+`release.yml` `check-tag` → `build` → `smoke` → `publish` → `bump`; no push run, no artifact expiry)
 and name the check `checks / build-and-test`. It SHALL hold the `main` ruleset JSON (the live ruleset 24460686 with the
 context `checks / build-and-test`, integration 15368), the exact `gh api` GET and PUT for the swap with the OAuth scope
 they need, and the runner/port note (homelab runner instances share one network namespace on `4173+index`; Life-Manager's
 CI pins `PORT=4500`, local units use `5000 + 10·n`). A post-merge checklist SHALL list, in order, each marked ⚠ where it
-leaves the machine: the ruleset swap (before merge), the merge, the `v0.11.1` tag and release watch, the nightly
+leaves the machine: the ruleset swap (before merge), the merge, the tag and release watch, the nightly
 dispatch and the speed measurement. `README.md` SHALL link to it.
 
 #### Scenario: Runbook names the new check
@@ -212,4 +208,17 @@ dispatch and the speed measurement. `README.md` SHALL link to it.
 - **WHEN** `docs/release.md` is read
 - **THEN** it lists the ruleset swap with its exact GET and PUT, the merge, the tag and release watch, the nightly dispatch and the speed measurement in that order, each outward step marked ⚠
 - **proof:** manual (documentation; checked by reading the file at Gate 2)
+
+### Requirement: CI picks its runner with the shared picker
+`ci.yml` and `nightly.yml` SHALL run the job `pick` (`uses: Rue-Asha/ci/.github/workflows/picker.yml@<full SHA> # v1.3.0`, secrets `app_id: ${{ secrets.RUNNER_PICKER_APP_ID }}` and `app_private_key: ${{ secrets.RUNNER_PICKER_APP_KEY }}`). The heavy check jobs (`checks` in `ci.yml`, `nightly-e2e` in `nightly.yml`) SHALL declare `needs: pick` and `if: ${{ !cancelled() }}` and take their runner from `${{ needs.pick.outputs.runner || '"ubuntu-24.04"' }}`, so a pick that fails or is lost still runs the checks, on GitHub-hosted. The `security-baseline` call SHALL have no `needs: pick`. `release.yml` SHALL have no `pick` job and no reference to its result. The fleet requirement `Callers use the pick result for checks and never for releases` in Homelab-Managment's change `ci-overhaul` (`runner-picker`) holds the shared text.
+
+#### Scenario: Check jobs wait for the pick
+- **WHEN** `ci.yml`, `nightly.yml` and `release.yml` are read
+- **THEN** every heavy check job declares `needs: pick`, `if: ${{ !cancelled() }}` and the hosted fallback, the `security-baseline` call has no `needs: pick`, and `release.yml` has no `pick` job and no `needs.pick`, and the `pick` job of `ci.yml` and `nightly.yml` grants itself `contents: read` and `actions: read`, which the picker's own job requests
+- **proof:** unit ("Scenario: Check jobs wait for the pick" in `scripts/workflows.test.ts`)
+
+#### Scenario: A pick job that fails still runs the checks
+- **WHEN** the `pick` job fails or is lost before it sets an output
+- **THEN** the check jobs still run, on `ubuntu-24.04`, and report the required check names
+- **proof:** unit ("Scenario: A pick job that fails still runs the checks" in `scripts/workflows.test.ts`); manual (a cancelled or failed pick on a live PR after rollout)
 

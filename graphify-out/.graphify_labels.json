@@ -4,7 +4,6 @@
   "14": "Todos Service",
   "19": "Proton E2E Tests",
   "23": "CI Gate Workflow",
-  "24": "Proton Sync Worker",
   "25": "Proton Sync Journey Tests",
   "27": "Fake Proton CLI",
   "29": "Semester Sections and Archive",
@@ -17,10 +16,7 @@
   "62": "Uni Sprint Todos E2E",
   "68": "Layout and Motion",
   "72": "Todos Spec and Aspect Links",
-  "73": "Design Direction Spec",
-  "82": "Todos Form Actions",
   "86": "Project Detail Page",
   "89": "Sprint Views E2E",
-  "98": "Journey E2E",
   "111": "Todo Planning E2E"
 }
