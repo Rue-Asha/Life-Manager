@@ -205,7 +205,7 @@ test('Scenario: A red nightly uploads its report', () => {
 	expect(n.indexOf(report!)).toBeGreaterThan(n.indexOf('test:e2e'));
 });
 
-const picker = 'Rue-Asha/ci/.github/workflows/picker.yml@86931b404e7264ef6d17b4d0c06db8d60c94572c # v1.3.0';
+const picker = 'Rue-Asha/ci/.github/workflows/picker.yml@071527fc630cd6f69523faecc875153526222a04 # v1.4.0';
 const runnerExpr = `\${{ needs.pick.outputs.runner || '"ubuntu-24.04"' }}`;
 
 test('Scenario: Check jobs wait for the pick', () => {
@@ -223,7 +223,7 @@ test('Scenario: Check jobs wait for the pick', () => {
 	expect(ci).not.toMatch(/homelab-check/);
 
 	const baseline = job(ci, 'security-baseline');
-	expect(baseline).toMatch(/uses: Rue-Asha\/ci\/\.github\/workflows\/security-baseline\.yml@86931b404e7264ef6d17b4d0c06db8d60c94572c # v1\.3\.0/);
+	expect(baseline).toMatch(/uses: Rue-Asha\/ci\/\.github\/workflows\/security-baseline\.yml@071527fc630cd6f69523faecc875153526222a04 # v1\.4\.0/);
 	expect(baseline).not.toMatch(/needs:|runner:|with:|if:/);
 
 	const e2e = job(read('nightly.yml'), 'nightly-e2e');

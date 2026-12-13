@@ -87,7 +87,7 @@ TBD - created by archiving change ci-life-manager. Update Purpose after archive.
 - **proof:** manual (post-merge measurement over 5 PRs; read-only `gh run view` timings)
 
 ### Requirement: Shared security baseline
-CI SHALL call `Rue-Asha/ci/.github/workflows/security-baseline.yml` pinned to a full commit SHA, the same `ci` release as the picker (`# v1.3.0`), without a `needs: pick` and without a `runner` input: the baseline always runs on GitHub-hosted. The repo SHALL have one grouped monthly Dependabot entry for `github-actions` and none for `npm` (fleet requirement `Dependabot proposes action updates monthly and npm security fixes only`, scenario "One grouped monthly actions entry", in `scripts/workflows.test.ts`).
+CI SHALL call `Rue-Asha/ci/.github/workflows/security-baseline.yml` pinned to a full commit SHA, the same `ci` release as the picker (`# v1.4.0`), without a `needs: pick` and without a `runner` input: the baseline always runs on GitHub-hosted. The repo SHALL have one grouped monthly Dependabot entry for `github-actions` and none for `npm` (fleet requirement `Dependabot proposes action updates monthly and npm security fixes only`, scenario "One grouped monthly actions entry", in `scripts/workflows.test.ts`).
 
 #### Scenario: Baseline runs on a PR
 - **WHEN** a PR is opened
@@ -210,7 +210,7 @@ dispatch and the speed measurement. `README.md` SHALL link to it.
 - **proof:** manual (documentation; checked by reading the file at Gate 2)
 
 ### Requirement: CI picks its runner with the shared picker
-`ci.yml` and `nightly.yml` SHALL run the job `pick` (`uses: Rue-Asha/ci/.github/workflows/picker.yml@<full SHA> # v1.3.0`, secrets `app_id: ${{ secrets.RUNNER_PICKER_APP_ID }}` and `app_private_key: ${{ secrets.RUNNER_PICKER_APP_KEY }}`). The heavy check jobs (`checks` in `ci.yml`, `nightly-e2e` in `nightly.yml`) SHALL declare `needs: pick` and `if: ${{ !cancelled() }}` and take their runner from `${{ needs.pick.outputs.runner || '"ubuntu-24.04"' }}`, so a pick that fails or is lost still runs the checks, on GitHub-hosted. The `security-baseline` call SHALL have no `needs: pick`. `release.yml` SHALL have no `pick` job and no reference to its result. The fleet requirement `Callers use the pick result for checks and never for releases` in Homelab-Managment's change `ci-overhaul` (`runner-picker`) holds the shared text.
+`ci.yml` and `nightly.yml` SHALL run the job `pick` (`uses: Rue-Asha/ci/.github/workflows/picker.yml@<full SHA> # v1.4.0`, secrets `app_id: ${{ secrets.RUNNER_PICKER_APP_ID }}` and `app_private_key: ${{ secrets.RUNNER_PICKER_APP_KEY }}`). The heavy check jobs (`checks` in `ci.yml`, `nightly-e2e` in `nightly.yml`) SHALL declare `needs: pick` and `if: ${{ !cancelled() }}` and take their runner from `${{ needs.pick.outputs.runner || '"ubuntu-24.04"' }}`, so a pick that fails or is lost still runs the checks, on GitHub-hosted. The `security-baseline` call SHALL have no `needs: pick`. `release.yml` SHALL have no `pick` job and no reference to its result. The fleet requirement `Callers use the pick result for checks and never for releases` in Homelab-Managment's change `ci-overhaul` (`runner-picker`) holds the shared text.
 
 #### Scenario: Check jobs wait for the pick
 - **WHEN** `ci.yml`, `nightly.yml` and `release.yml` are read
