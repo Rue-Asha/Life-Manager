@@ -87,12 +87,12 @@ Every ⚠ step leaves the machine and runs only on Rue's go, in this order.
 3. ⚠ Tag and release watch:
 
        git fetch
-       git tag -a v0.11.2 <merge-sha> -m "v0.11.2"
-       git push origin v0.11.2
-       gh run list --workflow release.yml --branch v0.11.2
+       git tag -a v0.11.3 <merge-sha> -m "v0.11.3"
+       git push origin v0.11.3
+       gh run list --workflow release.yml --branch v0.11.3
        gh run watch <run-id> --exit-status
 
-   `check-tag`, `build`, `smoke`, `publish` and `bump` must be green and the release must hold `life-manager-0.11.2.tgz` and its
+   `check-tag`, `build`, `smoke`, `publish` and `bump` must be green and the release must hold `life-manager-0.11.3.tgz` and its
    `.sha256`. If `check-tag` or `smoke` fails, that is a finding to fix, not a reason to retag.
 4. ⚠ Nightly dispatch: `gh workflow run nightly.yml --ref main`, then watch it green; its list output shows the
    `@nightly` tests passed.

@@ -7,14 +7,17 @@ Single user, no auth; light theme only.
 ## Harness
 - proof: `npm run proof`
 - proof-full: `npm run proof:full`
+- proof-full-skip: `*.md, openspec/*, docs/*, .github/*, src/*.test.ts`
 - run: `npm run dev` → http://localhost:5173
 - package: `npm run package` → `dist/life-manager-<version>.tgz` + `.sha256`
 - ship: merge
 - release: tag
 
+`proof:full` skips `@nightly` like gate.yml.
+
 `proof` = check-slop, check-drift, svelte-check, build, vitest, which runs two projects: `unit` (node) and `component`
 (`src/**/*.component.test.ts`, Svelte components rendered in Chromium, setup in `src/lib/testing/component.ts`).
-`proof:full` adds Playwright. A test runs in the
+`proof:full` adds Playwright without the `@nightly` tier (like the PR gate). A test runs in the
 `desktop` project (1280×800) unless its title carries `@phone` (the `phone` project, 390×844 touch) or `@both` (both);
 a test that needs a phone posture is tagged, never given a phone viewport by `test.use` or `setViewportSize`, and a
 `@both` test branches on `posture(page)`. Every Playwright worker starts its own `node build` through the worker fixture
@@ -32,8 +35,8 @@ and pages start with reduced motion (`calm`); a test that exercises motion turns
 seeds what it needs. E2E never uses `waitForTimeout`, `networkidle`, `setTimeout` sleeps (`test.setTimeout` is fine),
 `Date.now` or `performance.now`: wait on a condition, and check that nothing happens with `stays` (helpers.ts), which
 watches an explicit window. E2E tiers by title tag: `@smoke` marks the critical journeys and "Built app serves a page in
-e2e", `@nightly` the loops over four or more viewport sizes (never both). A local `proof:full` runs every tier, the PR gate
-(`gate.yml`) runs everything except `@nightly`, and `.github/workflows/nightly.yml` runs every test daily; a red nightly
+e2e", `@nightly` the loops over four or more viewport sizes (never both). A local `proof:full` and the PR gate (`gate.yml`) run everything except `@nightly`; a change to a `@nightly` test runs that file explicitly (`npm run test:e2e -- <file>`), and
+`.github/workflows/nightly.yml` runs every test daily; a red nightly
 shows only in the Actions tab, with its report and traces. Spec-named tests are listed per capability in
 `scripts/spec-tests/<capability>.txt` (titles without tags; a test may live in any tier).
 `npm run coverage` writes `coverage/` for the unit and component tests, `npm run coverage:e2e -- <e2e files>` writes

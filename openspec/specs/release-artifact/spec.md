@@ -93,19 +93,19 @@ A GitHub Release SHALL be published only by `.github/workflows/release.yml`, onl
 - **THEN** `DATABASE_PATH` points into a fresh temp directory
 - **proof:** unit ("Scenario: The database path is always explicit" in `scripts/release.test.ts`)
 
-### Requirement: Version 0.11.2
-`package.json` and `package-lock.json` SHALL carry version 0.11.2 (a patch bump: the tarball's app code is unchanged and
-the release proves the tag-built publish path after the runner picker change). After the change is merged, tag `v0.11.2`
-SHALL be pushed so `release.yml` checks the tag, builds the tarball, smoke-tests it and publishes `life-manager-0.11.2.tgz`
+### Requirement: Version 0.11.3
+`package.json` and `package-lock.json` SHALL carry version 0.11.3 (a patch bump: the tarball's app code is unchanged and
+the release proves the tag-built publish path after the local proof:full dropped the @nightly tier). After the change is merged, tag `v0.11.3`
+SHALL be pushed so `release.yml` checks the tag, builds the tarball, smoke-tests it and publishes `life-manager-0.11.3.tgz`
 with its sha256, and the Homelab bump PR is opened.
 
-#### Scenario: Package and lockfile carry 0.11.2
+#### Scenario: Package and lockfile carry 0.11.3
 - **WHEN** `package.json` and `package-lock.json` (root and `packages[""]`) are read
-- **THEN** all three versions are "0.11.2"
-- **proof:** unit ("Scenario: Package and lockfile carry 0.11.2" in `scripts/version.test.ts`)
+- **THEN** all three versions are "0.11.3"
+- **proof:** unit ("Scenario: Package and lockfile carry 0.11.3" in `scripts/version.test.ts`)
 
-#### Scenario: Release v0.11.2 published
-- **WHEN** tag `v0.11.2` is pushed on the merged `main`
-- **THEN** `check-tag` accepts it, `build` and `smoke` pass, `publish` creates the GitHub release v0.11.2 holding `life-manager-0.11.2.tgz` and its `.sha256`, and `bump` opens the Homelab pin PR
+#### Scenario: Release v0.11.3 published
+- **WHEN** tag `v0.11.3` is pushed on the merged `main`
+- **THEN** `check-tag` accepts it, `build` and `smoke` pass, `publish` creates the GitHub release v0.11.3 holding `life-manager-0.11.3.tgz` and its `.sha256`, and `bump` opens the Homelab pin PR
 - **proof:** manual (runs on GitHub after the ship-time tag push; the release run is watched to green)
 
